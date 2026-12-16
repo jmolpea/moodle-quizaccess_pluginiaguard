@@ -62,6 +62,9 @@ class session_manager {
     /** @var int[] States of a session that has not ended. */
     public const OPEN_STATES = [self::SETUP, self::READY, self::ACTIVE];
 
+    /** @var int Seconds after its end during which a session still takes the events that its browser had not sent. */
+    public const LATE_EVENTS = 120;
+
     /** @var int[] States in which a session can serve an attempt. */
     public const LIVE_STATES = [self::READY, self::ACTIVE];
 
@@ -224,6 +227,23 @@ class session_manager {
      */
     public static function is_open(\stdClass $session): bool {
         return in_array((int) $session->state, self::OPEN_STATES, true);
+    }
+
+    /**
+     * Whether a session that is over still takes the events that its browser had not sent yet.
+     *
+     * The browser sends what it notices every few seconds. When the student hands the exam in, the quiz ends the
+     * session at once, and what was noticed in the last seconds arrives a moment later: it is evidence all the same.
+     *
+     * @param \stdClass $session Session record
+     * @param int|null $now Current time, for tests
+     * @return bool
+     */
+    public static function takes_late_events(\stdClass $session, ?int $now = null): bool {
+        $now = $now ?? time();
+        return in_array((int) $session->state, [self::ENDED, self::ABANDONED], true)
+            && !empty($session->timeended)
+            && (int) $session->timeended >= $now - self::LATE_EVENTS;
     }
 
     /**

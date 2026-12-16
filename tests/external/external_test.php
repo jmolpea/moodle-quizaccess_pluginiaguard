@@ -155,6 +155,33 @@ final class external_test extends \advanced_testcase {
     }
 
     /**
+     * What the browser had not sent yet when the session ended is kept for a short while, and not after it.
+     */
+    public function test_sync_keeps_the_last_events_after_the_end(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, , $cm, , $student] = $this->plugin_generator()->create_protected_quiz();
+        $this->setUser($student);
+        $started = $this->start($cm->id);
+        $this->assertSame('ok', $this->sync($started['token'], true)['status']);
+        $session = session_manager::get_by_token($started['token'], (int) $student->id);
+        // The quiz ends the session when the attempt is handed in, before the browser sends what it had noticed.
+        session_manager::end($session, 'submitted');
+
+        $event = ['type' => 'face_missing', 'time' => time(), 'question' => '', 'duration' => 0, 'data' => '{"faces":0}'];
+        $stored = ['sessionid' => $session->id, 'eventtype' => 'face_missing'];
+        $this->assertSame('ended', $this->sync($started['token'], true, [$event])['status']);
+        $this->assertSame(1, $DB->count_records(config::TABLE_EVENTS, $stored));
+        $this->assertSame(session_manager::ENDED, (int) $DB->get_field(config::TABLE_SESSIONS, 'state', ['id' => $session->id]));
+
+        // Later than that, nothing more is taken.
+        $long = time() - session_manager::LATE_EVENTS - 10;
+        $DB->set_field(config::TABLE_SESSIONS, 'timeended', $long, ['id' => $session->id]);
+        $this->assertSame('ended', $this->sync($started['token'], true, [$event])['status']);
+        $this->assertSame(1, $DB->count_records(config::TABLE_EVENTS, $stored));
+    }
+
+    /**
      * Nobody can use the secret of the session of another user.
      */
     public function test_token_of_another_user_is_rejected(): void {

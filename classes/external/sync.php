@@ -31,6 +31,7 @@ use core_external\external_single_structure;
 use core_external\external_value;
 use quizaccess_pluginiaguard\local\config;
 use quizaccess_pluginiaguard\local\event_logger;
+use quizaccess_pluginiaguard\local\scorer;
 use quizaccess_pluginiaguard\local\session_manager;
 
 /**
@@ -98,6 +99,11 @@ class sync extends external_api {
             return $result;
         }
         if (!session_manager::is_open($session)) {
+            // What the browser had noticed and not sent yet when the exam was handed in still counts.
+            if (session_manager::takes_late_events($session, $now) && event_logger::log_batch($session, $params['events'], $now)) {
+                scorer::score($session);
+                $result['violations'] = (int) $session->violations;
+            }
             $result['status'] = 'ended';
             return $result;
         }

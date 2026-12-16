@@ -77,7 +77,7 @@ warning, never a violation.
 
 | Detector | Looks | Notice | Record |
 |---|---|---|---|
-| No face | every 2.5 s | 3 looks (about 8 s) | `face_missing` at 8 looks (about 20 s) |
+| No face | every 2.5 s | 3 looks (about 8 s) | `face_missing` at 8 looks (about 20 s), or at the third notice in 5 minutes |
 | Several faces | every 2.5 s | 2 looks | `face_multiple` at 3 looks |
 | Head turned | every 2.5 s, against the student's own usual position (median of the last 120 looks) | 2 looks in a row | `gaze_away` at 4 episodes in 5 minutes, or 8 looks in a row |
 | Phone | every 5 s or more, score 0.5 or higher | 2 sightings in 30 s | `phone_seen` at 4 in 2 minutes |

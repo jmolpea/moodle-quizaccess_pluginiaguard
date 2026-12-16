@@ -104,6 +104,7 @@ const session = {
     offline: false,
     sidecam: false,
     syncing: false,
+    resync: false,
     question: '',
 };
 const streams = {camera: null, screen: null, micro: null};
@@ -424,7 +425,12 @@ function setCheck(name, passed, message) {
  * @returns {Promise<object|null>} The answer of the server, or null when it could not be reached
  */
 async function doSync(ready) {
-    if (session.syncing || session.ended || !session.token) {
+    if (session.ended || !session.token) {
+        return null;
+    }
+    if (session.syncing) {
+        // A call is on its way: what has been noticed meanwhile goes right after it, not at the next sign of life.
+        session.resync = true;
         return null;
     }
     session.syncing = true;
@@ -444,6 +450,12 @@ async function doSync(ready) {
         return null;
     } finally {
         session.syncing = false;
+        if (session.resync) {
+            session.resync = false;
+            if (queue.length && !session.ended) {
+                flushSoon();
+            }
+        }
     }
 }
 
@@ -1217,7 +1229,10 @@ async function leave(reason, url) {
  */
 function onPageHide() {
     if (!session.ended && session.token) {
-        Api.endSessionOnUnload(session.token, 'closed');
+        if (signals) {
+            signals.finish();
+        }
+        Api.endSessionOnUnload(session.token, 'closed', queue.splice(0, 60));
     }
 }
 

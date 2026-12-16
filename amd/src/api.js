@@ -96,12 +96,23 @@ export function endSession(token, reason) {
  *
  * @param {string} token Secret of the session
  * @param {string} reason Why it ends
+ * @param {Array} [events] Events that were waiting to be sent
  * @returns {boolean} Whether the browser accepted the request
  */
-export function endSessionOnUnload(token, reason) {
+export function endSessionOnUnload(token, reason, events) {
     const name = 'quizaccess_pluginiaguard_end_session';
     const url = Config.wwwroot + '/lib/ajax/service.php?sesskey=' + encodeURIComponent(Config.sesskey) + '&info=' + name;
-    const body = JSON.stringify([{index: 0, methodname: name, args: {token: token, reason: reason}}]);
+    const calls = [];
+    if (events && events.length) {
+        // What was waiting goes first, in the same request: the server runs the calls in order.
+        calls.push({
+            index: 0,
+            methodname: 'quizaccess_pluginiaguard_sync',
+            args: {token: token, ready: true, events: events},
+        });
+    }
+    calls.push({index: calls.length, methodname: name, args: {token: token, reason: reason}});
+    const body = JSON.stringify(calls);
     if (!navigator.sendBeacon) {
         return false;
     }

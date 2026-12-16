@@ -1,6 +1,6 @@
 # Changes
 
-## 0.10.0-beta (2026121701)
+## 0.10.0-beta (2026121702)
 
 - **Rules before the exam.** The page that the student must accept now says, for that quiz, how the exam is
   supervised, what to do, what not to do and what happens when a rule is broken, step by step, including
@@ -21,6 +21,9 @@
   so that the exam does not stutter.
 - The timeline of a session shows the data of the new events in words (faces counted, loudness of the
   voice, whether the mouth moved, certainty of a phone).
+- What the browser had noticed in the last seconds before the exam was handed in, or before the page was
+  closed, is no longer lost: the server takes it for two minutes after the end of the session.
+- Leaving the picture for a moment three times in five minutes is recorded, like staying out of it.
 - **Signs of automation and AI:** typing with a machine-like rhythm, a second trap word drawn as a faint
   picture for assistants that look at the screen, and the graphics card of a virtual machine or a remote
   session (a hint only).

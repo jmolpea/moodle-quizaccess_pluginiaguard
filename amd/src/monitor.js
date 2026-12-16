@@ -51,6 +51,10 @@ const NOFACE_RECORD = 8;
 const NOFACE_NOTICE_TIME = 7000;
 const NOFACE_RECORD_TIME = 20000;
 
+// Leaving the picture for a moment again and again is recorded too: this many notices within this many milliseconds.
+const NOFACE_REPEATS = 3;
+const NOFACE_WINDOW = 300000;
+
 // Looks in a row with several faces that bring the notice and the record.
 const MANY_NOTICE = 2;
 const MANY_RECORD = 3;
@@ -150,7 +154,7 @@ function recent(times, now, window) {
  * @returns {{stop: Function, faceStatus: Function}}
  */
 export function start(settings) {
-    const face = {none: 0, many: 0, single: 0, status: 'ok', told: false, since: 0, warned: false};
+    const face = {none: 0, many: 0, single: 0, status: 'ok', told: false, since: 0, warned: false, episodes: []};
     const gaze = {history: [], run: 0, since: 0, episodes: []};
     const phone = {hits: []};
     const person = {run: 0};
@@ -201,8 +205,9 @@ export function start(settings) {
      *
      * @param {string} status ok, face_missing or face_multiple
      * @param {number} count Faces seen
+     * @param {number} [times] Times that the face was lost for a moment, when that is why it is recorded
      */
-    const setFaceStatus = (status, count) => {
+    const setFaceStatus = (status, count, times) => {
         face.status = status;
         if (status === 'ok') {
             if (face.told) {
@@ -215,7 +220,7 @@ export function start(settings) {
             return;
         }
         face.told = true;
-        settings.report(status, {faces: count});
+        settings.report(status, times ? {faces: count, count: times} : {faces: count});
         settings.notify(status === 'face_missing' ? 'noface' : 'manyfaces', true);
         settings.shot('face');
     };
@@ -235,16 +240,23 @@ export function start(settings) {
             face.warned = false;
         }
         const gone = now - face.since;
+        let repeated = 0;
         if (!face.warned && (face.none >= NOFACE_NOTICE || (face.none >= 2 && gone >= NOFACE_NOTICE_TIME))) {
             face.warned = true;
+            face.episodes = recent(face.episodes, now, NOFACE_WINDOW);
+            face.episodes.push(now);
             settings.notify('noface', false);
+            if (face.episodes.length >= NOFACE_REPEATS) {
+                repeated = face.episodes.length;
+                face.episodes = [];
+            }
         }
         if (face.many === MANY_NOTICE) {
             settings.notify('manyfaces', false);
         }
-        const missing = face.none >= NOFACE_RECORD || (face.none >= 3 && gone >= NOFACE_RECORD_TIME);
+        const missing = repeated > 0 || face.none >= NOFACE_RECORD || (face.none >= 3 && gone >= NOFACE_RECORD_TIME);
         if (missing && face.status !== 'face_missing') {
-            setFaceStatus('face_missing', count);
+            setFaceStatus('face_missing', count, repeated);
         } else if (face.many >= MANY_RECORD && face.status !== 'face_multiple') {
             setFaceStatus('face_multiple', count);
         } else if (face.single >= FACE_BACK && face.status !== 'ok') {
