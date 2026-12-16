@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>thirdparty/faceapi</location>
+    <name>face-api</name>
+    <description>Face detection and comparison in the browser, built on TensorFlow.js.</description>
+    <version>1.7.15</version>
+    <license>MIT</license>
+    <repository>https://github.com/vladmandic/face-api</repository>
+    <copyrights>
+      <copyright>Vladimir Mandic</copyright>
+    </copyrights>
+  </library>
+</libraries>

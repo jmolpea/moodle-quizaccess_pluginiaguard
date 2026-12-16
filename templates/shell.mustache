@@ -1,0 +1,302 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template quizaccess_pluginiaguard/shell
+
+    Secure exam page: consent, checks before the exam, the frame with the attempt and the notices shown over it.
+
+    Context variables required for this template:
+    * quizname - Name of the quiz.
+    * viewurl - Address of the quiz page.
+    * config - JSON with what the script needs.
+    * lockdown, blockscreens, camera, screen, facecheck, facematch, sidecam, aitrap, watermark, showwarnings - Options.
+    * haschecks - Whether any check has to be passed before the exam.
+    * hasmaxviolations, maxviolations - Limit of violations, if any.
+    * hasretention, retentiondays - Days the evidence is kept, if limited.
+
+    Example context (json):
+    {
+        "quizname": "Final exam",
+        "viewurl": "https://example.com/mod/quiz/view.php?id=1",
+        "config": "{\"cmid\": 1}",
+        "lockdown": true,
+        "blockscreens": true,
+        "camera": true,
+        "screen": true,
+        "facecheck": true,
+        "facematch": false,
+        "sidecam": true,
+        "aitrap": true,
+        "watermark": true,
+        "showwarnings": true,
+        "haschecks": true,
+        "hasmaxviolations": true,
+        "maxviolations": 5,
+        "hasretention": true,
+        "retentiondays": 90
+    }
+}}
+<div class="pguard-shell-root" id="pguard-shell" data-config="{{config}}">
+
+    <div class="pguard-stage pguard-card" data-stage="consent">
+        <h2>{{quizname}}</h2>
+        <p>{{#str}}shell_intro, quizaccess_pluginiaguard{{/str}}</p>
+        <ul class="pguard-list">
+            {{#lockdown}}<li>{{#str}}consent_lockdown, quizaccess_pluginiaguard{{/str}}</li>{{/lockdown}}
+            {{#blockscreens}}<li>{{#str}}consent_blockscreens, quizaccess_pluginiaguard{{/str}}</li>{{/blockscreens}}
+            {{#camera}}<li>{{#str}}consent_camera, quizaccess_pluginiaguard{{/str}}</li>{{/camera}}
+            {{#facecheck}}<li>{{#str}}consent_facecheck, quizaccess_pluginiaguard{{/str}}</li>{{/facecheck}}
+            {{#facematch}}<li>{{#str}}consent_facematch, quizaccess_pluginiaguard{{/str}}</li>{{/facematch}}
+            {{#screen}}<li>{{#str}}consent_screen, quizaccess_pluginiaguard{{/str}}</li>{{/screen}}
+            {{#sidecam}}<li>{{#str}}consent_sidecam, quizaccess_pluginiaguard{{/str}}</li>{{/sidecam}}
+            <li>{{#str}}consent_signals, quizaccess_pluginiaguard{{/str}}</li>
+            {{#hasmaxviolations}}
+                <li>{{#str}}consent_maxviolations, quizaccess_pluginiaguard, {{maxviolations}}{{/str}}</li>
+            {{/hasmaxviolations}}
+        </ul>
+        <p class="pguard-small">
+            {{#str}}consent_data, quizaccess_pluginiaguard{{/str}}
+            {{#hasretention}}{{#str}}consent_retention, quizaccess_pluginiaguard, {{retentiondays}}{{/str}}{{/hasretention}}
+        </p>
+        <div class="alert alert-danger" data-region="unsupported" role="alert" hidden>
+            {{#str}}unsupported_browser, quizaccess_pluginiaguard{{/str}}
+        </div>
+        <div class="alert alert-danger" data-region="starterror" role="alert" hidden>
+            {{#str}}error_start, quizaccess_pluginiaguard{{/str}}
+            <span data-region="starterror-detail"></span>
+        </div>
+        <div class="form-check pguard-consent">
+            <input type="checkbox" class="form-check-input" id="pguard-consent" data-action="consent">
+            <label class="form-check-label" for="pguard-consent">
+                {{#str}}consent_accept, quizaccess_pluginiaguard{{/str}}
+            </label>
+        </div>
+        <div class="pguard-actions">
+            <button type="button" class="btn btn-primary" data-action="continue" disabled>
+                {{#str}}continue, core{{/str}}
+            </button>
+            <a class="btn btn-secondary" href="{{viewurl}}">{{#str}}shell_back, quizaccess_pluginiaguard{{/str}}</a>
+        </div>
+    </div>
+
+    <div class="pguard-stage pguard-card" data-stage="checks" hidden>
+        <h2>{{#str}}checks_title, quizaccess_pluginiaguard{{/str}}</h2>
+        {{#haschecks}}<p>{{#str}}checks_intro, quizaccess_pluginiaguard{{/str}}</p>{{/haschecks}}
+        <ul class="pguard-checks">
+            {{#camera}}
+            <li class="pguard-check" data-check="camera">
+                <div class="pguard-check-head">
+                    <span class="pguard-dot" aria-hidden="true"></span>
+                    <strong>{{#str}}check_camera, quizaccess_pluginiaguard{{/str}}</strong>
+                </div>
+                <p>{{#str}}check_camera_help, quizaccess_pluginiaguard{{/str}}</p>
+                <video class="pguard-preview" data-region="camera-preview" muted playsinline hidden></video>
+                <div class="pguard-actions">
+                    <button type="button" class="btn btn-secondary" data-action="camera">
+                        {{#str}}check_camera_button, quizaccess_pluginiaguard{{/str}}
+                    </button>
+                    <button type="button" class="btn btn-primary" data-action="identity" hidden>
+                        {{#str}}check_identity_button, quizaccess_pluginiaguard{{/str}}
+                    </button>
+                </div>
+                <div role="status">
+                    <p class="pguard-msg pguard-bad" data-msg="denied" hidden>
+                        {{#str}}msg_camera_denied, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg" data-msg="loading" hidden>
+                        {{#str}}msg_face_loading, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-bad" data-msg="noface" hidden>
+                        {{#str}}msg_face_none, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-bad" data-msg="manyfaces" hidden>
+                        {{#str}}msg_face_many, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-bad" data-msg="upload" hidden>
+                        {{#str}}msg_upload_failed, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-good" data-msg="ok" hidden>
+                        {{#str}}msg_identity_ok, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                </div>
+            </li>
+            {{/camera}}
+            {{#screen}}
+            <li class="pguard-check" data-check="screen">
+                <div class="pguard-check-head">
+                    <span class="pguard-dot" aria-hidden="true"></span>
+                    <strong>{{#str}}check_screen, quizaccess_pluginiaguard{{/str}}</strong>
+                </div>
+                <p>{{#str}}check_screen_help, quizaccess_pluginiaguard{{/str}}</p>
+                <div class="pguard-actions">
+                    <button type="button" class="btn btn-secondary" data-action="screen">
+                        {{#str}}check_screen_button, quizaccess_pluginiaguard{{/str}}
+                    </button>
+                </div>
+                <div role="status">
+                    <p class="pguard-msg pguard-bad" data-msg="denied" hidden>
+                        {{#str}}msg_screen_denied, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-bad" data-msg="notmonitor" hidden>
+                        {{#str}}msg_screen_notmonitor, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-bad" data-msg="upload" hidden>
+                        {{#str}}msg_upload_failed, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-good" data-msg="ok" hidden>
+                        {{#str}}msg_screen_ok, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                </div>
+            </li>
+            {{/screen}}
+            {{#blockscreens}}
+            <li class="pguard-check" data-check="screens">
+                <div class="pguard-check-head">
+                    <span class="pguard-dot" aria-hidden="true"></span>
+                    <strong>{{#str}}check_screens, quizaccess_pluginiaguard{{/str}}</strong>
+                </div>
+                <p>{{#str}}check_screens_help, quizaccess_pluginiaguard{{/str}}</p>
+                <div role="status">
+                    <p class="pguard-msg pguard-bad" data-msg="extended" hidden>
+                        {{#str}}msg_screens_extended, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-good" data-msg="ok" hidden>
+                        {{#str}}msg_screens_ok, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                </div>
+            </li>
+            {{/blockscreens}}
+            {{#sidecam}}
+            <li class="pguard-check" data-check="sidecam">
+                <div class="pguard-check-head">
+                    <span class="pguard-dot" aria-hidden="true"></span>
+                    <strong>{{#str}}check_sidecam, quizaccess_pluginiaguard{{/str}}</strong>
+                </div>
+                <p>{{#str}}check_sidecam_help, quizaccess_pluginiaguard{{/str}}</p>
+                <div class="pguard-qr" data-region="sidecam-qr"
+                    data-alt="{{#str}}sidecam_qr_alt, quizaccess_pluginiaguard{{/str}}"></div>
+                <div role="status">
+                    <p class="pguard-msg" data-msg="waiting" hidden>
+                        {{#str}}msg_sidecam_waiting, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-good" data-msg="ok" hidden>
+                        {{#str}}msg_sidecam_ok, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                </div>
+            </li>
+            {{/sidecam}}
+        </ul>
+        {{#lockdown}}<p class="pguard-small">{{#str}}msg_start_fullscreen, quizaccess_pluginiaguard{{/str}}</p>{{/lockdown}}
+        <div class="pguard-actions">
+            <button type="button" class="btn btn-primary" data-action="start" disabled>
+                {{#str}}start_exam, quizaccess_pluginiaguard{{/str}}
+            </button>
+            <a class="btn btn-secondary" href="{{viewurl}}">{{#str}}shell_back, quizaccess_pluginiaguard{{/str}}</a>
+        </div>
+        <div role="status">
+            <p class="pguard-msg pguard-bad" data-region="notready" hidden>
+                {{#str}}msg_start_notready, quizaccess_pluginiaguard{{/str}}
+            </p>
+        </div>
+    </div>
+
+    <div class="pguard-stage pguard-exam" data-stage="exam" hidden>
+        <div class="pguard-bar">
+            <span class="pguard-bar-title">{{#str}}bar_protected, quizaccess_pluginiaguard{{/str}}</span>
+            {{#camera}}
+                <span class="pguard-pill" data-pill="camera">{{#str}}bar_camera, quizaccess_pluginiaguard{{/str}}</span>
+            {{/camera}}
+            {{#screen}}
+                <span class="pguard-pill" data-pill="screen">{{#str}}bar_screen, quizaccess_pluginiaguard{{/str}}</span>
+            {{/screen}}
+            {{#sidecam}}
+                <span class="pguard-pill" data-pill="sidecam">{{#str}}bar_sidecam, quizaccess_pluginiaguard{{/str}}</span>
+            {{/sidecam}}
+            <span class="pguard-pill" data-pill="connection">{{#str}}bar_connection, quizaccess_pluginiaguard{{/str}}</span>
+            {{#showwarnings}}
+                <span class="pguard-bar-count" data-region="incidents" hidden>
+                    {{#str}}bar_incidents, quizaccess_pluginiaguard{{/str}} <strong data-region="incident-count">0</strong>
+                </span>
+            {{/showwarnings}}
+            {{#camera}}
+                <video class="pguard-selfview" data-region="camera-live" muted playsinline></video>
+            {{/camera}}
+        </div>
+        <div class="pguard-frame-wrap">
+            <iframe class="pguard-frame" data-region="frame" title="{{quizname}}"></iframe>
+            {{#watermark}}<div class="pguard-watermark" data-region="watermark" aria-hidden="true"></div>{{/watermark}}
+            <div class="pguard-toast" data-region="toast" role="status" hidden>
+                {{#str}}toast_recorded, quizaccess_pluginiaguard{{/str}}
+            </div>
+
+            <div class="pguard-overlay" data-overlay="starting" role="alert" hidden>
+                <div class="pguard-overlay-box">
+                    <p>{{#str}}overlay_starting, quizaccess_pluginiaguard{{/str}}</p>
+                </div>
+            </div>
+            <div class="pguard-overlay" data-overlay="fullscreen" role="alert" hidden>
+                <div class="pguard-overlay-box">
+                    <h3>{{#str}}overlay_fullscreen_title, quizaccess_pluginiaguard{{/str}}</h3>
+                    <p>{{#str}}overlay_fullscreen_text, quizaccess_pluginiaguard{{/str}}</p>
+                    <button type="button" class="btn btn-primary" data-action="fullscreen">
+                        {{#str}}overlay_fullscreen_button, quizaccess_pluginiaguard{{/str}}
+                    </button>
+                </div>
+            </div>
+            <div class="pguard-overlay" data-overlay="screens" role="alert" hidden>
+                <div class="pguard-overlay-box">
+                    <h3>{{#str}}overlay_screens_title, quizaccess_pluginiaguard{{/str}}</h3>
+                    <p>{{#str}}overlay_screens_text, quizaccess_pluginiaguard{{/str}}</p>
+                </div>
+            </div>
+            <div class="pguard-overlay" data-overlay="capture" role="alert" hidden>
+                <div class="pguard-overlay-box">
+                    <h3>{{#str}}overlay_capture_title, quizaccess_pluginiaguard{{/str}}</h3>
+                    <p>{{#str}}overlay_capture_text, quizaccess_pluginiaguard{{/str}}</p>
+                    <button type="button" class="btn btn-primary" data-action="recapture">
+                        {{#str}}overlay_capture_button, quizaccess_pluginiaguard{{/str}}
+                    </button>
+                </div>
+            </div>
+            <div class="pguard-overlay" data-overlay="error" role="alert" hidden>
+                <div class="pguard-overlay-box">
+                    <h3>{{#str}}overlay_error_title, quizaccess_pluginiaguard{{/str}}</h3>
+                    <p>{{#str}}overlay_error_text, quizaccess_pluginiaguard{{/str}}</p>
+                    <button type="button" class="btn btn-primary" data-action="retry">
+                        {{#str}}overlay_error_button, quizaccess_pluginiaguard{{/str}}
+                    </button>
+                    <a class="btn btn-secondary" href="{{viewurl}}">{{#str}}shell_back, quizaccess_pluginiaguard{{/str}}</a>
+                </div>
+            </div>
+            <div class="pguard-overlay" data-overlay="locked" role="alert" hidden>
+                <div class="pguard-overlay-box">
+                    <h3>{{#str}}overlay_locked_title, quizaccess_pluginiaguard{{/str}}</h3>
+                    <p>{{#str}}overlay_locked_text, quizaccess_pluginiaguard{{/str}}</p>
+                    <a class="btn btn-secondary" href="{{viewurl}}">{{#str}}shell_back, quizaccess_pluginiaguard{{/str}}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{#screen}}<video class="pguard-offscreen" data-region="screen-video" muted playsinline></video>{{/screen}}
+
+    <div class="pguard-stage pguard-card" data-stage="ended" hidden>
+        <h2>{{#str}}ended_title, quizaccess_pluginiaguard{{/str}}</h2>
+        <p>{{#str}}ended_text, quizaccess_pluginiaguard{{/str}}</p>
+        <a class="btn btn-primary" href="{{viewurl}}">{{#str}}shell_back, quizaccess_pluginiaguard{{/str}}</a>
+    </div>
+</div>

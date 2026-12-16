@@ -1,0 +1,8 @@
+node_modules/
+vendor/
+.phpunit.result.cache
+*.zip
+.idea/
+.vscode/
+.claude/
+.gstack/

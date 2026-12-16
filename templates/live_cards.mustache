@@ -1,0 +1,76 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template quizaccess_pluginiaguard/live_cards
+
+    Cards of the live panel, one for each session that is open or locked now.
+
+    Context variables required for this template:
+    * sessions - List of sessions: fullname, locked, connected, minutes, violations, thumburl, viewurl.
+    * empty - Whether there are no sessions.
+
+    Example context (json):
+    {
+        "empty": false,
+        "sessions": [
+            {
+                "id": 1,
+                "fullname": "Ana Student",
+                "locked": false,
+                "connected": true,
+                "minutes": 12,
+                "violations": 2,
+                "thumburl": "",
+                "viewurl": "https://example.com/mod/quiz/accessrule/pluginiaguard/session.php?id=1"
+            }
+        ]
+    }
+}}
+{{#empty}}
+    <p class="pguard-empty">{{#str}}live_empty, quizaccess_pluginiaguard{{/str}}</p>
+{{/empty}}
+<div class="pguard-live-grid">
+    {{#sessions}}
+    <div class="pguard-live-card{{#locked}} pguard-live-locked{{/locked}}{{^connected}} pguard-live-off{{/connected}}">
+        {{#thumburl}}<img class="pguard-live-thumb" src="{{thumburl}}" alt="">{{/thumburl}}
+        {{^thumburl}}<div class="pguard-live-thumb pguard-live-nothumb" aria-hidden="true"></div>{{/thumburl}}
+        <div class="pguard-live-body">
+            <strong>{{fullname}}</strong>
+            <div>
+                {{#locked}}
+                    <span class="pguard-badge pguard-low">{{#str}}state_locked, quizaccess_pluginiaguard{{/str}}</span>
+                {{/locked}}
+                {{^locked}}
+                    {{#connected}}
+                        <span class="pguard-badge pguard-high">{{#str}}live_connected, quizaccess_pluginiaguard{{/str}}</span>
+                    {{/connected}}
+                    {{^connected}}
+                        <span class="pguard-badge pguard-moderate">
+                            {{#str}}live_disconnected, quizaccess_pluginiaguard{{/str}}
+                        </span>
+                    {{/connected}}
+                {{/locked}}
+            </div>
+            <div class="pguard-small">
+                {{#str}}live_minutes, quizaccess_pluginiaguard, {{minutes}}{{/str}} ·
+                {{#str}}live_violations, quizaccess_pluginiaguard, {{violations}}{{/str}}
+            </div>
+            <a href="{{viewurl}}">{{#str}}viewevidence, quizaccess_pluginiaguard{{/str}}</a>
+        </div>
+    </div>
+    {{/sessions}}
+</div>

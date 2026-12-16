@@ -1,0 +1,214 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Names, limits and settings shared by the whole plugin.
+ *
+ * @package    quizaccess_pluginiaguard
+ * @copyright  2026 RSMAX Consulting S.L.
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace quizaccess_pluginiaguard\local;
+
+/**
+ * Names, limits and settings shared by the whole plugin.
+ *
+ * @package    quizaccess_pluginiaguard
+ * @copyright  2026 RSMAX Consulting S.L.
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class config {
+    /** @var string Component name. */
+    public const COMPONENT = 'quizaccess_pluginiaguard';
+
+    /** @var string Table with the options of each quiz. */
+    public const TABLE_SETTINGS = 'quizaccess_pluginiaguard';
+
+    /** @var string Table with the protected sessions. */
+    public const TABLE_SESSIONS = 'quizaccess_pluginiaguard_ses';
+
+    /** @var string Table with what happened in each session. */
+    public const TABLE_EVENTS = 'quizaccess_pluginiaguard_evt';
+
+    /** @var string Table with the pictures of each session. */
+    public const TABLE_SHOTS = 'quizaccess_pluginiaguard_shot';
+
+    /** @var string File area of the pictures; the item id is the id of the picture. */
+    public const FILEAREA = 'capture';
+
+    /** @var string[] Yes/no options of a quiz, as named in its table and (with the plugin prefix) in the quiz form. */
+    public const OPTIONS = [
+        'lockdown', 'blockscreens', 'camera', 'screen', 'facecheck', 'facematch', 'sidecam', 'aitrap', 'watermark',
+        'showwarnings',
+    ];
+
+    /** @var int Seconds between two signs of life sent by the browser. */
+    public const HEARTBEAT = 15;
+
+    /** @var int Largest picture accepted, in bytes. */
+    public const MAX_IMAGE_BYTES = 409600;
+
+    /** @var int Largest width or height accepted for a picture, in pixels. */
+    public const MAX_IMAGE_SIDE = 1920;
+
+    /** @var int[][] Whole number settings of the site: name => [factory value, smallest, largest]. */
+    public const NUMBERS = [
+        'heartbeatgrace' => [90, 45, 600],
+        'camerainterval' => [30, 10, 600],
+        'screeninterval' => [30, 10, 600],
+        'maxshots' => [150, 10, 1000],
+        'retentiondays' => [90, 0, 3650],
+        'matchthreshold' => [50, 20, 90],
+    ];
+
+    /**
+     * A whole number setting of the plugin, kept inside its limits.
+     *
+     * @param string $name Setting name, one of the keys of {@see self::NUMBERS}
+     * @return int
+     */
+    public static function bounded(string $name): int {
+        [$default, $min, $max] = self::NUMBERS[$name];
+        $value = get_config(self::COMPONENT, $name);
+        if ($value === false || $value === '' || !is_numeric($value)) {
+            return $default;
+        }
+        return max($min, min($max, (int) $value));
+    }
+
+    /**
+     * Seconds without a sign of life after which the attempt pages stop being served.
+     *
+     * @return int
+     */
+    public static function heartbeat_grace(): int {
+        return self::bounded('heartbeatgrace');
+    }
+
+    /**
+     * Seconds between two camera pictures.
+     *
+     * @return int
+     */
+    public static function camera_interval(): int {
+        return self::bounded('camerainterval');
+    }
+
+    /**
+     * Seconds between two screen pictures.
+     *
+     * @return int
+     */
+    public static function screen_interval(): int {
+        return self::bounded('screeninterval');
+    }
+
+    /**
+     * Largest number of pictures of each kind that one session can store.
+     *
+     * @return int
+     */
+    public static function max_shots(): int {
+        return self::bounded('maxshots');
+    }
+
+    /**
+     * Days that the evidence of a finished session is kept; 0 keeps it until someone deletes it.
+     *
+     * @return int
+     */
+    public static function retention_days(): int {
+        return self::bounded('retentiondays');
+    }
+
+    /**
+     * Whether the site allows comparing faces.
+     *
+     * @return bool
+     */
+    public static function facematch_allowed(): bool {
+        return !empty(get_config(self::COMPONENT, 'allowfacematch'));
+    }
+
+    /**
+     * Similarity, from 0 to 100, under which two faces are taken as different people.
+     *
+     * @return int
+     */
+    public static function match_threshold(): int {
+        return self::bounded('matchthreshold');
+    }
+
+    /**
+     * Seconds between two stored pictures of the second camera, stretched in long exams so that they last to the end.
+     *
+     * @param int $timelimit Time limit of the quiz in seconds, or 0 when it has none
+     * @return int
+     */
+    public static function sidecam_interval(int $timelimit): int {
+        $base = self::camera_interval();
+        if ($timelimit <= 0) {
+            return $base;
+        }
+        return max($base, (int) ceil($timelimit / max(10, self::max_shots() - 20)));
+    }
+
+    /**
+     * The options of a quiz, from the row of its table, with the dependencies between them applied.
+     *
+     * @param \stdClass|null $record Row of the settings table, or null when the quiz has none
+     * @return array Option name => bool, plus enabled (bool) and maxviolations (int)
+     */
+    public static function options_from_record(?\stdClass $record): array {
+        $options = ['enabled' => !empty($record->enabled)];
+        foreach (self::OPTIONS as $name) {
+            $options[$name] = $options['enabled'] && !empty($record->{$name});
+        }
+        $options['facecheck'] = $options['facecheck'] && $options['camera'];
+        $options['facematch'] = $options['facematch'] && $options['camera'] && self::facematch_allowed();
+        $options['maxviolations'] = $options['enabled'] ? max(0, (int) ($record->maxviolations ?? 0)) : 0;
+        return $options;
+    }
+
+    /**
+     * The options of a quiz, from the quiz object that the access manager loads (prefixed properties).
+     *
+     * @param \stdClass $quiz Quiz with the pluginiaguard_* properties
+     * @return array See {@see self::options_from_record()}
+     */
+    public static function quiz_options(\stdClass $quiz): array {
+        $record = new \stdClass();
+        $record->enabled = $quiz->pluginiaguard_enabled ?? 0;
+        $record->maxviolations = $quiz->pluginiaguard_maxviolations ?? 0;
+        foreach (self::OPTIONS as $name) {
+            $record->{$name} = $quiz->{'pluginiaguard_' . $name} ?? 0;
+        }
+        return self::options_from_record($record);
+    }
+
+    /**
+     * The options of a quiz, read from the database.
+     *
+     * @param int $quizid Quiz id
+     * @return array See {@see self::options_from_record()}
+     */
+    public static function options_for_quiz(int $quizid): array {
+        global $DB;
+        $record = $DB->get_record(self::TABLE_SETTINGS, ['quizid' => $quizid]);
+        return self::options_from_record($record ?: null);
+    }
+}

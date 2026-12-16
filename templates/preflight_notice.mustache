@@ -1,0 +1,35 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template quizaccess_pluginiaguard/preflight_notice
+
+    Notice shown in the form before the attempt: the exam is taken in the secure exam page.
+
+    Context variables required for this template:
+    * launchurl - Address of the secure exam page.
+
+    Example context (json):
+    {
+        "launchurl": "https://example.com/mod/quiz/accessrule/pluginiaguard/launch.php?cmid=1"
+    }
+}}
+<div class="pguard-preflight" data-region="pguard-preflight">
+    <p>{{#str}}preflight_notice, quizaccess_pluginiaguard{{/str}}</p>
+    <a class="btn btn-primary" href="{{launchurl}}" target="_top">
+        {{#str}}preflight_button, quizaccess_pluginiaguard{{/str}}
+    </a>
+</div>

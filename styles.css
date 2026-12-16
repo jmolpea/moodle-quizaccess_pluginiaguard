@@ -1,0 +1,447 @@
+/* Attempt pages stay hidden until their script confirms that they are inside the secure exam page. */
+body.pguard-pending {
+    visibility: hidden;
+}
+
+/* Inside the secure exam page the attempt shows no site navigation: no bar, no course index, no links to other
+   activities. The drawer on the right, with the navigation of the quiz, stays. */
+body.pguard-inframe .navbar.fixed-top,
+body.pguard-inframe #page-footer,
+body.pguard-inframe #sticky-footer,
+body.pguard-inframe .secondary-navigation,
+body.pguard-inframe .breadcrumb,
+body.pguard-inframe .drawer-left-toggle,
+body.pguard-inframe .drawer.drawer-left,
+body.pguard-inframe [data-region="footer-container-popover"],
+body.pguard-shell #sticky-footer {
+    display: none;
+}
+
+body.pguard-inframe #page.drawers {
+    margin-top: 0;
+}
+
+body.pguard-inframe #page.drawers.show-drawer-left {
+    margin-left: 0;
+}
+
+.pguard-trap {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    font-size: 1px;
+}
+
+@media print {
+    body.pguard-inframe,
+    body.pguard-shell {
+        display: none;
+    }
+}
+
+/* Secure exam page. */
+.pguard-shell-root [hidden],
+.pguard-sidecam [hidden],
+.pguard-live [hidden] {
+    display: none;
+}
+
+.pguard-card {
+    max-width: 760px;
+    margin: 1rem auto;
+    padding: 1.5rem;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+
+.pguard-list {
+    padding-left: 1.25rem;
+}
+
+.pguard-list li {
+    margin-bottom: 0.35rem;
+}
+
+.pguard-small {
+    font-size: 0.875rem;
+    color: #5f6b76;
+}
+
+.pguard-consent {
+    margin: 1rem 0;
+}
+
+.pguard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+}
+
+.pguard-checks {
+    padding: 0;
+    margin: 1rem 0;
+    list-style: none;
+}
+
+.pguard-check {
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid #dee2e6;
+    border-left: 4px solid #adb5bd;
+    border-radius: 6px;
+}
+
+.pguard-check-ok {
+    border-left-color: #1a7f4b;
+}
+
+.pguard-check-bad {
+    border-left-color: #c62828;
+}
+
+.pguard-check-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.pguard-dot {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    background: #adb5bd;
+    border-radius: 50%;
+}
+
+.pguard-check-ok .pguard-dot {
+    background: #1a7f4b;
+}
+
+.pguard-check-bad .pguard-dot {
+    background: #c62828;
+}
+
+.pguard-msg {
+    margin: 0.35rem 0 0;
+}
+
+.pguard-good {
+    color: #14653b;
+}
+
+.pguard-bad {
+    color: #b3261e;
+}
+
+.pguard-preview {
+    display: block;
+    width: 320px;
+    max-width: 100%;
+    margin: 0.5rem 0;
+    background: #000;
+    border-radius: 6px;
+    transform: scaleX(-1);
+}
+
+.pguard-qr img {
+    width: 200px;
+    height: 200px;
+    margin: 0.5rem 0;
+    image-rendering: pixelated;
+}
+
+.pguard-exam {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+}
+
+.pguard-bar {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.25rem 0.75rem;
+    color: #fff;
+    background: #1f2933;
+}
+
+.pguard-bar-title {
+    margin-right: auto;
+    font-weight: 600;
+}
+
+.pguard-pill {
+    padding: 0.1rem 0.6rem;
+    font-size: 0.8125rem;
+    color: #fff;
+    background: #1a7f4b;
+    border-radius: 999px;
+}
+
+.pguard-pill-bad {
+    background: #c62828;
+}
+
+.pguard-bar-count {
+    font-size: 0.8125rem;
+}
+
+.pguard-selfview {
+    width: 56px;
+    height: 36px;
+    background: #000;
+    border-radius: 4px;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.pguard-frame-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.pguard-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.pguard-frame-hidden {
+    visibility: hidden;
+}
+
+.pguard-watermark {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: space-around;
+    justify-content: space-around;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.pguard-watermark span {
+    padding: 2.5rem 2rem;
+    font-size: 0.9rem;
+    color: #000;
+    white-space: nowrap;
+    opacity: 0.07;
+    transform: rotate(-24deg);
+}
+
+.pguard-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: #f4f6f8;
+}
+
+.pguard-overlay-box {
+    max-width: 560px;
+    padding: 1.5rem;
+    text-align: center;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+
+.pguard-toast {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    max-width: 360px;
+    padding: 0.6rem 1rem;
+    color: #fff;
+    background: #b3261e;
+    border-radius: 6px;
+}
+
+.pguard-offscreen,
+.pguard-helper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2px;
+    height: 2px;
+    pointer-events: none;
+    border: 0;
+    opacity: 0;
+}
+
+/* Second camera page. */
+.pguard-sidecam {
+    max-width: 520px;
+    padding: 1rem;
+    margin: 0 auto;
+}
+
+.pguard-sidecam-video {
+    display: block;
+    width: 100%;
+    margin: 0.5rem 0;
+    background: #000;
+    border-radius: 6px;
+}
+
+/* Reports. */
+.pguard-badge {
+    display: inline-block;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.8125rem;
+    color: #1f2933;
+    white-space: nowrap;
+    background: #e4e7eb;
+    border-radius: 999px;
+}
+
+.pguard-badge.pguard-high {
+    color: #fff;
+    background: #1a7f4b;
+}
+
+.pguard-badge.pguard-moderate {
+    color: #1f2933;
+    background: #f2c14e;
+}
+
+.pguard-badge.pguard-low {
+    color: #fff;
+    background: #c62828;
+}
+
+.pguard-nav-manual {
+    margin-left: 0.5rem;
+}
+
+.pguard-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: stretch;
+    margin: 1rem 0;
+}
+
+.pguard-summary-user,
+.pguard-summary-tile {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+
+.pguard-summary-tile {
+    flex-direction: column;
+    justify-content: center;
+    min-width: 120px;
+}
+
+.pguard-tile-label {
+    font-size: 0.8125rem;
+    color: #5f6b76;
+}
+
+.pguard-tile-value {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.pguard-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.pguard-gallery-wide {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.pguard-shot {
+    margin: 0;
+    border: 2px solid transparent;
+    border-radius: 6px;
+}
+
+.pguard-shot img {
+    display: block;
+    width: 100%;
+    border-radius: 4px;
+}
+
+.pguard-shot figcaption {
+    padding: 0.2rem 0.1rem;
+    font-size: 0.75rem;
+    color: #5f6b76;
+}
+
+.pguard-shot-flagged {
+    border-color: #c62828;
+}
+
+.pguard-timeline td,
+.pguard-timeline th {
+    font-size: 0.875rem;
+}
+
+.pguard-live-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.75rem;
+}
+
+.pguard-live-card {
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+    border-top: 4px solid #1a7f4b;
+    border-radius: 8px;
+}
+
+.pguard-live-off {
+    border-top-color: #f2c14e;
+}
+
+.pguard-live-locked {
+    border-top-color: #c62828;
+}
+
+.pguard-live-thumb {
+    display: block;
+    width: 100%;
+    height: 140px;
+    background: #e4e7eb;
+    object-fit: cover;
+}
+
+.pguard-live-body {
+    padding: 0.6rem 0.75rem;
+}

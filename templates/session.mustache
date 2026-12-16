@@ -1,0 +1,222 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template quizaccess_pluginiaguard/session
+
+    Evidence of one protected session: summary, identity, timeline and pictures.
+
+    Context variables required for this template:
+    * fullname, userpicture, state, locked, started, duration, browser, ip - Who and when.
+    * score, confidence, confidenceclass, bot, botclass, violations - Result.
+    * summary, hassummary, awaysummary - List of counts with label and value, and time away from the exam.
+    * picturesummary - Sentence with the number of pictures of each kind.
+    * identity, hasidentity, profileurl - Identity pictures and profile picture.
+    * events, hasevents, showall, allurl - Timeline.
+    * camera, hascamera, screen, hasscreen, sidecam, hassidecam - Pictures.
+    * reporturl, reviewurl, unlockurl, deleteurl - Links.
+
+    Example context (json):
+    {
+        "fullname": "Ana Student",
+        "userpicture": "",
+        "state": "Ended",
+        "locked": false,
+        "started": "16 December 2026, 10:00",
+        "duration": "35 mins",
+        "browser": "Chrome 140 Windows",
+        "ip": "192.0.2.10",
+        "score": 82,
+        "confidence": "High",
+        "confidenceclass": "pguard-high",
+        "bot": "No signs",
+        "botclass": "pguard-high",
+        "violations": 2,
+        "summary": [{"label": "Times the exam lost focus", "value": 2}],
+        "hassummary": true,
+        "awaysummary": "Time away from the exam: 14 seconds",
+        "picturesummary": "Pictures stored: 60 of the camera, 60 of the screen and 0 of the second camera.",
+        "identity": [{"url": "https://example.com/shot.jpg", "time": "10:00:05", "flagged": false, "notes": "Faces: 1"}],
+        "hasidentity": true,
+        "profileurl": "",
+        "events": [
+            {
+                "time": "10:12:31",
+                "label": "The exam lost focus",
+                "severity": "Violation",
+                "class": "pguard-low",
+                "question": "q12",
+                "duration": "",
+                "details": ""
+            }
+        ],
+        "hasevents": true,
+        "showall": false,
+        "allurl": "https://example.com/mod/quiz/accessrule/pluginiaguard/session.php?id=1&all=1",
+        "camera": [{"url": "https://example.com/shot.jpg", "time": "10:00:35", "flagged": true, "notes": "Faces: 0"}],
+        "hascamera": true,
+        "screen": [],
+        "hasscreen": false,
+        "sidecam": [],
+        "hassidecam": false,
+        "reporturl": "https://example.com/mod/quiz/accessrule/pluginiaguard/report.php?cmid=1",
+        "reviewurl": "",
+        "unlockurl": "",
+        "deleteurl": ""
+    }
+}}
+<div class="pguard-session">
+    <p class="pguard-actions">
+        <a class="btn btn-secondary" href="{{reporturl}}">{{#str}}reportlink, quizaccess_pluginiaguard{{/str}}</a>
+        {{#reviewurl}}
+            <a class="btn btn-secondary" href="{{reviewurl}}">{{#str}}reviewattempt, quizaccess_pluginiaguard{{/str}}</a>
+        {{/reviewurl}}
+        {{#unlockurl}}
+            <a class="btn btn-primary" href="{{unlockurl}}">{{#str}}unlock, quizaccess_pluginiaguard{{/str}}</a>
+        {{/unlockurl}}
+        {{#deleteurl}}
+            <a class="btn btn-danger" href="{{deleteurl}}">{{#str}}deleteevidence, quizaccess_pluginiaguard{{/str}}</a>
+        {{/deleteurl}}
+    </p>
+
+    <div class="pguard-summary">
+        <div class="pguard-summary-user">
+            {{{userpicture}}}
+            <div>
+                <strong>{{fullname}}</strong>
+                <div>{{state}}</div>
+                <div class="pguard-small">{{started}} · {{duration}}</div>
+                <div class="pguard-small">{{browser}} · {{ip}}</div>
+            </div>
+        </div>
+        <div class="pguard-summary-tile">
+            <span class="pguard-tile-label">{{#str}}col_score, quizaccess_pluginiaguard{{/str}}</span>
+            <span class="pguard-tile-value">{{score}}</span>
+            <span class="pguard-badge {{confidenceclass}}">{{confidence}}</span>
+        </div>
+        <div class="pguard-summary-tile">
+            <span class="pguard-tile-label">{{#str}}col_bot, quizaccess_pluginiaguard{{/str}}</span>
+            <span class="pguard-badge {{botclass}}">{{bot}}</span>
+        </div>
+        <div class="pguard-summary-tile">
+            <span class="pguard-tile-label">{{#str}}col_violations, quizaccess_pluginiaguard{{/str}}</span>
+            <span class="pguard-tile-value">{{violations}}</span>
+        </div>
+    </div>
+    <p class="pguard-small">{{#str}}score_disclaimer, quizaccess_pluginiaguard{{/str}}</p>
+
+    <h3>{{#str}}section_summary, quizaccess_pluginiaguard{{/str}}</h3>
+    {{#hassummary}}
+    <ul class="pguard-list">
+        {{#summary}}<li>{{label}}: <strong>{{value}}</strong></li>{{/summary}}
+        <li>{{awaysummary}}</li>
+    </ul>
+    {{/hassummary}}
+    {{^hassummary}}<p>{{#str}}summary_clean, quizaccess_pluginiaguard{{/str}}</p>{{/hassummary}}
+    <p class="pguard-small">{{picturesummary}}</p>
+
+    {{#hasidentity}}
+    <h3>{{#str}}section_identity, quizaccess_pluginiaguard{{/str}}</h3>
+    <p class="pguard-small">{{#str}}identity_help, quizaccess_pluginiaguard{{/str}}</p>
+    <div class="pguard-gallery">
+        {{#profileurl}}
+        <figure class="pguard-shot">
+            <img src="{{profileurl}}" alt="{{#str}}identity_profile, quizaccess_pluginiaguard{{/str}}" loading="lazy">
+            <figcaption>{{#str}}identity_profile, quizaccess_pluginiaguard{{/str}}</figcaption>
+        </figure>
+        {{/profileurl}}
+        {{#identity}}
+        <figure class="pguard-shot{{#flagged}} pguard-shot-flagged{{/flagged}}">
+            <a href="{{url}}" target="_blank" rel="noopener">
+                <img src="{{url}}" alt="{{#str}}identity_photo, quizaccess_pluginiaguard{{/str}}" loading="lazy">
+            </a>
+            <figcaption>{{#str}}identity_photo, quizaccess_pluginiaguard{{/str}} · {{time}} {{notes}}</figcaption>
+        </figure>
+        {{/identity}}
+    </div>
+    {{/hasidentity}}
+
+    <h3>{{#str}}section_timeline, quizaccess_pluginiaguard{{/str}}</h3>
+    <p>
+        <a href="{{allurl}}">
+            {{#showall}}{{#str}}timeline_showimportant, quizaccess_pluginiaguard{{/str}}{{/showall}}
+            {{^showall}}{{#str}}timeline_showall, quizaccess_pluginiaguard{{/str}}{{/showall}}
+        </a>
+    </p>
+    {{#hasevents}}
+    <table class="generaltable pguard-timeline">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}time, core{{/str}}</th>
+                <th scope="col">{{#str}}col_event, quizaccess_pluginiaguard{{/str}}</th>
+                <th scope="col">{{#str}}col_severity, quizaccess_pluginiaguard{{/str}}</th>
+                <th scope="col">{{#str}}col_question, quizaccess_pluginiaguard{{/str}}</th>
+                <th scope="col">{{#str}}col_duration, quizaccess_pluginiaguard{{/str}}</th>
+                <th scope="col">{{#str}}col_details, quizaccess_pluginiaguard{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#events}}
+            <tr>
+                <td>{{time}}</td>
+                <td>{{label}}</td>
+                <td><span class="pguard-badge {{class}}">{{severity}}</span></td>
+                <td>{{question}}</td>
+                <td>{{duration}}</td>
+                <td>{{details}}</td>
+            </tr>
+            {{/events}}
+        </tbody>
+    </table>
+    {{/hasevents}}
+    {{^hasevents}}<p>{{#str}}timeline_empty, quizaccess_pluginiaguard{{/str}}</p>{{/hasevents}}
+
+    {{#hascamera}}
+    <h3>{{#str}}section_camera, quizaccess_pluginiaguard{{/str}}</h3>
+    <div class="pguard-gallery">
+        {{#camera}}
+        <figure class="pguard-shot{{#flagged}} pguard-shot-flagged{{/flagged}}">
+            <a href="{{url}}" target="_blank" rel="noopener"><img src="{{url}}" alt="{{time}}" loading="lazy"></a>
+            <figcaption>{{time}} {{notes}}</figcaption>
+        </figure>
+        {{/camera}}
+    </div>
+    {{/hascamera}}
+
+    {{#hasscreen}}
+    <h3>{{#str}}section_screen, quizaccess_pluginiaguard{{/str}}</h3>
+    <div class="pguard-gallery pguard-gallery-wide">
+        {{#screen}}
+        <figure class="pguard-shot{{#flagged}} pguard-shot-flagged{{/flagged}}">
+            <a href="{{url}}" target="_blank" rel="noopener"><img src="{{url}}" alt="{{time}}" loading="lazy"></a>
+            <figcaption>{{time}} {{notes}}</figcaption>
+        </figure>
+        {{/screen}}
+    </div>
+    {{/hasscreen}}
+
+    {{#hassidecam}}
+    <h3>{{#str}}section_sidecam, quizaccess_pluginiaguard{{/str}}</h3>
+    <div class="pguard-gallery">
+        {{#sidecam}}
+        <figure class="pguard-shot{{#flagged}} pguard-shot-flagged{{/flagged}}">
+            <a href="{{url}}" target="_blank" rel="noopener"><img src="{{url}}" alt="{{time}}" loading="lazy"></a>
+            <figcaption>{{time}} {{notes}}</figcaption>
+        </figure>
+        {{/sidecam}}
+    </div>
+    {{/hassidecam}}
+</div>
