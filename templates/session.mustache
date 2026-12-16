@@ -24,6 +24,7 @@
     * score, confidence, confidenceclass, bot, botclass, violations - Result.
     * summary, hassummary, awaysummary - List of counts with label and value, and time away from the exam.
     * picturesummary - Sentence with the number of pictures of each kind.
+    * picturesdeleted, picturesuntil - Sentences about the pictures already deleted and when the rest will be, or empty.
     * identity, hasidentity, profileurl - Identity pictures and profile picture.
     * events, hasevents, showall, allurl - Timeline.
     * camera, hascamera, screen, hasscreen, sidecam, hassidecam - Pictures.
@@ -49,6 +50,8 @@
         "hassummary": true,
         "awaysummary": "Time away from the exam: 14 seconds",
         "picturesummary": "Pictures stored: 60 of the camera, 60 of the screen and 0 of the second camera.",
+        "picturesdeleted": "",
+        "picturesuntil": "They will be deleted automatically on 23/12/26.",
         "identity": [{"url": "https://example.com/shot.jpg", "time": "10:00:05", "flagged": false, "notes": "Faces: 1"}],
         "hasidentity": true,
         "profileurl": "",
@@ -126,7 +129,7 @@
     </ul>
     {{/hassummary}}
     {{^hassummary}}<p>{{#str}}summary_clean, quizaccess_pluginiaguard{{/str}}</p>{{/hassummary}}
-    <p class="pguard-small">{{picturesummary}}</p>
+    <p class="pguard-small">{{picturesummary}} {{picturesdeleted}} {{picturesuntil}}</p>
 
     {{#hasidentity}}
     <h3>{{#str}}section_identity, quizaccess_pluginiaguard{{/str}}</h3>

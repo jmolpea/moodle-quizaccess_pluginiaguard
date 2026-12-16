@@ -24,10 +24,12 @@
 
 namespace quizaccess_pluginiaguard\task;
 
+use quizaccess_pluginiaguard\local\capture_store;
 use quizaccess_pluginiaguard\local\session_manager;
 
 /**
- * Closes the sessions whose browser stopped answering and deletes the evidence older than the retention period.
+ * Closes the sessions whose browser stopped answering and deletes the pictures and the evidence older than their
+ * retention periods.
  *
  * @package    quizaccess_pluginiaguard
  * @copyright  2026 RSMAX Consulting S.L.
@@ -50,7 +52,8 @@ class cleanup extends \core\task\scheduled_task {
      */
     public function execute() {
         $closed = session_manager::close_stale();
+        $pictures = capture_store::purge_pictures();
         $deleted = session_manager::purge_old();
-        mtrace("Exam Guard: $closed sessions closed, $deleted old sessions deleted.");
+        mtrace("Exam Guard: $closed sessions closed, $pictures old pictures deleted, $deleted old sessions deleted.");
     }
 }

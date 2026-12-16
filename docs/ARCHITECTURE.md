@@ -23,7 +23,7 @@ deterrence and evidence.
 | Teacher pages | `report.php`, `session.php`, `live.php`, `action.php` | Report, evidence, live panel, unlock and delete. |
 | Second camera | `sidecam.php`, `amd/src/sidecam.js` | Page opened on the student's phone. |
 | Observers | `classes/observer.php` | Bind the session to the attempt; end or delete it with the attempt; look for the trap word. |
-| Task | `classes/task/cleanup.php` | Closes dead sessions and deletes old evidence. |
+| Task | `classes/task/cleanup.php` | Closes dead sessions, deletes the pictures after their own period (the record of each stays, with a size of zero) and the sessions after the retention period. |
 
 ## Life of a session
 

@@ -209,7 +209,7 @@ final class session_manager_test extends \advanced_testcase {
         $fs = get_file_storage();
         $this->assertCount(1, $fs->get_area_files($context->id, config::COMPONENT, config::FILEAREA, false, 'id', false));
 
-        $this->expectOutputRegex('/1 sessions closed, 1 old sessions deleted/');
+        $this->expectOutputRegex('/1 sessions closed, 1 old pictures deleted, 1 old sessions deleted/');
         (new \quizaccess_pluginiaguard\task\cleanup())->execute();
 
         $this->assertSame(session_manager::ABANDONED, (int) $DB->get_field(config::TABLE_SESSIONS, 'state', ['id' => $stale->id]));

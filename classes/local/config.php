@@ -72,6 +72,7 @@ class config {
         'screeninterval' => [30, 10, 600],
         'maxshots' => [150, 10, 1000],
         'retentiondays' => [90, 0, 3650],
+        'pictureretentiondays' => [7, 0, 3650],
         'matchthreshold' => [50, 20, 90],
     ];
 
@@ -133,6 +134,15 @@ class config {
      */
     public static function retention_days(): int {
         return self::bounded('retentiondays');
+    }
+
+    /**
+     * Days after which the pictures of a session are deleted, while the rest of its evidence stays. Zero: with the session.
+     *
+     * @return int
+     */
+    public static function picture_retention_days(): int {
+        return self::bounded('pictureretentiondays');
     }
 
     /**

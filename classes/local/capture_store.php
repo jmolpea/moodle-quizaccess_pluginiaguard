@@ -207,6 +207,46 @@ class capture_store {
     }
 
     /**
+     * Deletes the pictures of the sessions that started longer ago than the retention period of the pictures.
+     *
+     * Only the image goes. Its record stays, with a size of zero, because the summary and the score of the session
+     * count on what the browser saw in each picture.
+     *
+     * @param int|null $now Current time, for tests
+     * @return int Number of pictures deleted
+     */
+    public static function purge_pictures(?int $now = null): int {
+        global $DB;
+        $days = config::picture_retention_days();
+        if ($days <= 0) {
+            return 0;
+        }
+        $cutoff = ($now ?? time()) - $days * DAYSECS;
+        // Sessions up to this start time were dealt with in earlier runs.
+        $done = (int) get_config(config::COMPONENT, 'picturespurgedto');
+        if ($cutoff <= $done) {
+            return 0;
+        }
+        $sql = "SELECT sh.id, s.contextid
+                  FROM {" . config::TABLE_SHOTS . "} sh
+                  JOIN {" . config::TABLE_SESSIONS . "} s ON s.id = sh.sessionid
+                 WHERE s.timecreated > :done AND s.timecreated <= :cutoff AND sh.filesize > 0
+              ORDER BY sh.id ASC";
+        $fs = get_file_storage();
+        $total = 0;
+        do {
+            $shots = $DB->get_records_sql($sql, ['done' => $done, 'cutoff' => $cutoff], 0, 500);
+            foreach ($shots as $shot) {
+                $fs->delete_area_files($shot->contextid, config::COMPONENT, config::FILEAREA, $shot->id);
+                $DB->set_field(config::TABLE_SHOTS, 'filesize', 0, ['id' => $shot->id]);
+                $total++;
+            }
+        } while (count($shots) === 500);
+        set_config('picturespurgedto', $cutoff, config::COMPONENT);
+        return $total;
+    }
+
+    /**
      * Address of a picture. It is served only to users who can see the report of the quiz.
      *
      * @param int $contextid Module context id of the quiz

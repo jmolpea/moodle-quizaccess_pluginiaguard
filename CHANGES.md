@@ -1,6 +1,6 @@
 # Changes
 
-## 0.9.0-beta (2026121600)
+## 0.9.0-beta (2026121601)
 
 First version.
 
@@ -13,6 +13,7 @@ First version.
 - Report of sessions with integrity score, confidence and verdict on automation; evidence of each session;
   live panel; unlock and delete actions.
 - Face comparison on the student's device, off for the whole site unless an administrator allows it.
-- Automatic deletion of evidence after the retention period. Complete Privacy API.
+- Automatic deletion of the pictures after a short period of their own (7 days by default) and of the rest
+  of the evidence after the retention period (90 days by default). Complete Privacy API.
 - English, Spanish and Brazilian Portuguese.
 - Moodle 4.5 to 5.3.

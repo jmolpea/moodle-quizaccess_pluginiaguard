@@ -69,7 +69,8 @@ pictures per session, time between pictures, size of a picture.
 - The rule is off in every quiz until a teacher switches it on.
 - Face comparison is off for the whole site until an administrator allows it.
 - Nobody has the capability to take a protected quiz without protection.
-- Evidence is deleted after 90 days unless the administrator changes it.
+- Pictures are deleted after 7 days and the rest of the evidence after 90 days, unless the administrator
+  changes either period.
 
 ## Logging
 

@@ -153,6 +153,7 @@ class scorer {
         }
 
         $sql = "SELECT kind, COUNT(1) AS total,
+                       SUM(CASE WHEN filesize > 0 THEN 1 ELSE 0 END) AS stored,
                        SUM(CASE WHEN faces = 0 THEN 1 ELSE 0 END) AS noface,
                        SUM(CASE WHEN faces > 1 THEN 1 ELSE 0 END) AS multiface,
                        SUM(CASE WHEN matchscore < :threshold THEN 1 ELSE 0 END) AS mismatch,
@@ -162,13 +163,20 @@ class scorer {
               GROUP BY kind";
         $shots = $DB->get_records_sql($sql, ['sessionid' => $session->id, 'threshold' => config::match_threshold()]);
         $camera = $shots['camera'] ?? null;
-        $stats['camerashots'] = $camera ? (int) $camera->total : 0;
+        // Pictures whose image was deleted when its retention period ended still count for the faces seen in them.
+        $stats['camerashots'] = $camera ? (int) $camera->stored : 0;
         $stats['facecounted'] = $camera ? (int) $camera->counted : 0;
         $stats['noface'] = $camera ? (int) $camera->noface : 0;
         $stats['multiface'] = $camera ? (int) $camera->multiface : 0;
         $stats['mismatch'] = $camera ? (int) $camera->mismatch : 0;
-        $stats['screenshots'] = isset($shots['screen']) ? (int) $shots['screen']->total : 0;
-        $stats['sidecamshots'] = isset($shots['sidecam']) ? (int) $shots['sidecam']->total : 0;
+        $stats['screenshots'] = isset($shots['screen']) ? (int) $shots['screen']->stored : 0;
+        $stats['sidecamshots'] = isset($shots['sidecam']) ? (int) $shots['sidecam']->stored : 0;
+        $stats['storedshots'] = 0;
+        $stats['deletedshots'] = 0;
+        foreach ($shots as $group) {
+            $stats['storedshots'] += (int) $group->stored;
+            $stats['deletedshots'] += (int) $group->total - (int) $group->stored;
+        }
 
         $end = $session->timeended ?: $session->timelastbeat;
         $stats['seconds'] = max(0, (int) $end - (int) ($session->timestarted ?: $session->timecreated));

@@ -55,6 +55,7 @@ if ($ADMIN->fulltree) {
     $addnumber('screeninterval');
     $addnumber('maxshots');
     $addnumber('retentiondays');
+    $addnumber('pictureretentiondays');
 
     $settings->add(new admin_setting_heading(
         $component . '/faceheading',

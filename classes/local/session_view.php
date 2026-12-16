@@ -94,6 +94,9 @@ class session_view {
                 'screen' => $stats['screenshots'],
                 'sidecam' => $stats['sidecamshots'],
             ]),
+            'picturesdeleted' => $stats['deletedshots'] > 0
+                ? get_string('stat_picturesdeleted', $component, $stats['deletedshots']) : '',
+            'picturesuntil' => self::pictures_until($session, $stats['storedshots']),
             'showall' => $all,
             'allurl' => (new \moodle_url($base . 'session.php', ['id' => $session->id, 'all' => $all ? 0 : 1]))->out(false),
             'reviewurl' => '',
@@ -177,6 +180,23 @@ class session_view {
     }
 
     /**
+     * Sentence that says when the pictures of a session will be deleted, if it keeps any and they have a date.
+     *
+     * @param \stdClass $session Session record
+     * @param int $stored Number of pictures the session still keeps
+     * @return string
+     */
+    protected static function pictures_until(\stdClass $session, int $stored): string {
+        $days = config::picture_retention_days();
+        $alldays = config::retention_days();
+        if ($stored <= 0 || $days <= 0 || ($alldays > 0 && $alldays <= $days)) {
+            return '';
+        }
+        $date = userdate((int) $session->timecreated + $days * DAYSECS, get_string('strftimedatefullshort', 'langconfig'));
+        return get_string('stat_picturesuntil', config::COMPONENT, $date);
+    }
+
+    /**
      * The pictures of a session, grouped by kind, ready for the template.
      *
      * @param \stdClass $session Session record
@@ -187,7 +207,8 @@ class session_view {
         global $PAGE;
         $groups = ['identity' => [], 'camera' => [], 'screen' => [], 'sidecam' => []];
         foreach (capture_store::get_shots((int) $session->id) as $shot) {
-            if (!isset($groups[$shot->kind])) {
+            // A size of zero: the image was deleted when the retention period of the pictures ended.
+            if (!isset($groups[$shot->kind]) || (int) $shot->filesize === 0) {
                 continue;
             }
             $notes = [];

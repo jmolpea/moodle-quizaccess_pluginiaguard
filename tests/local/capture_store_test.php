@@ -67,6 +67,86 @@ final class capture_store_test extends \advanced_testcase {
     }
 
     /**
+     * The image of a picture, or false when it is no longer stored.
+     *
+     * @param \stdClass $session Session record
+     * @param \stdClass $shot Picture record
+     * @return \stored_file|bool
+     */
+    private function image(\stdClass $session, \stdClass $shot) {
+        return get_file_storage()->get_file($session->contextid, config::COMPONENT, config::FILEAREA, $shot->id, '/', 'shot.jpg');
+    }
+
+    /**
+     * Pictures go when their own period ends; what the browser saw in them stays, and so does the session.
+     */
+    public function test_purge_pictures_deletes_images_and_keeps_records(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->plugin_generator();
+        $now = time();
+        [, $quiz, , , $student] = $generator->create_protected_quiz(['camera' => 1]);
+        $old = $generator->create_session([
+            'quizid' => $quiz->id, 'userid' => $student->id, 'state' => 'ended', 'timecreated' => $now - 8 * DAYSECS,
+        ]);
+        $recent = $generator->create_session([
+            'quizid' => $quiz->id, 'userid' => $student->id, 'state' => 'ended', 'timecreated' => $now - 6 * DAYSECS,
+        ]);
+        $oldshot = $generator->create_shot($old, 'camera', 0);
+        $oldscreen = $generator->create_shot($old, 'screen');
+        $recentshot = $generator->create_shot($recent, 'camera', 1);
+
+        $this->assertSame(2, capture_store::purge_pictures($now));
+
+        $this->assertFalse($this->image($old, $oldshot));
+        $this->assertFalse($this->image($old, $oldscreen));
+        $this->assertNotFalse($this->image($recent, $recentshot));
+        $kept = $DB->get_record(config::TABLE_SHOTS, ['id' => $oldshot->id], '*', MUST_EXIST);
+        $this->assertSame(0, (int) $kept->filesize);
+        $this->assertSame(0, (int) $kept->faces);
+        $this->assertTrue($DB->record_exists(config::TABLE_SESSIONS, ['id' => $old->id]));
+
+        // The summary still counts the picture without a face, and tells stored pictures from deleted ones.
+        $stats = scorer::stats($old);
+        $this->assertSame(1, $stats['noface']);
+        $this->assertSame(0, $stats['camerashots']);
+        $this->assertSame(0, $stats['storedshots']);
+        $this->assertSame(2, $stats['deletedshots']);
+        $this->assertSame(1, scorer::stats($recent)['storedshots']);
+
+        // Nothing is left to do until more sessions reach the age.
+        $this->assertSame(0, capture_store::purge_pictures($now));
+        $this->assertSame(1, capture_store::purge_pictures($now + 2 * DAYSECS));
+        $this->assertFalse($this->image($recent, $recentshot));
+    }
+
+    /**
+     * With the period at zero the pictures stay as long as the session, and a shorter period later reaches them.
+     */
+    public function test_purge_pictures_respects_zero_and_a_shorter_period(): void {
+        $this->resetAfterTest();
+        $generator = $this->plugin_generator();
+        $now = time();
+        [, $quiz, , , $student] = $generator->create_protected_quiz(['camera' => 1]);
+        $session = $generator->create_session([
+            'quizid' => $quiz->id, 'userid' => $student->id, 'state' => 'ended', 'timecreated' => $now - 5 * DAYSECS,
+        ]);
+        $shot = $generator->create_shot($session, 'identity', 1);
+
+        set_config('pictureretentiondays', 0, config::COMPONENT);
+        $this->assertSame(0, capture_store::purge_pictures($now));
+        $this->assertNotFalse($this->image($session, $shot));
+
+        set_config('pictureretentiondays', 30, config::COMPONENT);
+        $this->assertSame(0, capture_store::purge_pictures($now));
+        $this->assertNotFalse($this->image($session, $shot));
+
+        set_config('pictureretentiondays', 2, config::COMPONENT);
+        $this->assertSame(1, capture_store::purge_pictures($now));
+        $this->assertFalse($this->image($session, $shot));
+    }
+
+    /**
      * Things that are not acceptable pictures.
      *
      * @return array[]

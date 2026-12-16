@@ -104,7 +104,8 @@ If your web server sends a `Permissions-Policy` header, it must allow `camera`, 
   compares each picture with the identity photo and sends only a similarity percentage. No biometric
   template is stored or leaves the device. Comparing faces is processing of biometric data in many
   jurisdictions: talk to your data protection officer before allowing it.
-- Evidence is deleted automatically after the retention period (90 days by default).
+- Pictures are deleted automatically after a short period of their own (7 days by default); the report,
+  the events and the score stay until the retention period of the evidence ends (90 days by default).
 - The Privacy API is complete: export and deletion by user and by quiz.
 - What is typed is never recorded.
 

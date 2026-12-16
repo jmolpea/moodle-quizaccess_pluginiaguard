@@ -78,6 +78,8 @@ class shell {
             'config' => json_encode($script),
             'retentiondays' => config::retention_days(),
             'hasretention' => config::retention_days() > 0,
+            'pictureretentiondays' => config::picture_retention_days(),
+            'haspictureretention' => self::pictures_go_first($options),
             'haschecks' => $options['camera'] || $options['screen'] || $options['blockscreens'] || $options['sidecam'],
             'hasmaxviolations' => $options['maxviolations'] > 0,
             'maxviolations' => $options['maxviolations'],
@@ -86,5 +88,18 @@ class shell {
             $data[$name] = $options[$name];
         }
         return $data;
+    }
+
+    /**
+     * Whether to tell the student that the pictures are deleted before the rest of what is recorded.
+     *
+     * @param array $options Options of the quiz
+     * @return bool
+     */
+    protected static function pictures_go_first(array $options): bool {
+        $days = config::picture_retention_days();
+        $alldays = config::retention_days();
+        $takes = $options['camera'] || $options['screen'] || $options['sidecam'];
+        return $takes && $days > 0 && ($alldays <= 0 || $days < $alldays);
     }
 }

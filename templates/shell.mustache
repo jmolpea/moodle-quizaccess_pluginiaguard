@@ -27,6 +27,7 @@
     * haschecks - Whether any check has to be passed before the exam.
     * hasmaxviolations, maxviolations - Limit of violations, if any.
     * hasretention, retentiondays - Days the evidence is kept, if limited.
+    * haspictureretention, pictureretentiondays - Days the pictures are kept, if the quiz takes any and they go first.
 
     Example context (json):
     {
@@ -47,7 +48,9 @@
         "hasmaxviolations": true,
         "maxviolations": 5,
         "hasretention": true,
-        "retentiondays": 90
+        "retentiondays": 90,
+        "haspictureretention": true,
+        "pictureretentiondays": 7
     }
 }}
 <div class="pguard-shell-root" id="pguard-shell" data-config="{{config}}">
@@ -71,6 +74,9 @@
         <p class="pguard-small">
             {{#str}}consent_data, quizaccess_pluginiaguard{{/str}}
             {{#hasretention}}{{#str}}consent_retention, quizaccess_pluginiaguard, {{retentiondays}}{{/str}}{{/hasretention}}
+            {{#haspictureretention}}
+                {{#str}}consent_pictureretention, quizaccess_pluginiaguard, {{pictureretentiondays}}{{/str}}
+            {{/haspictureretention}}
         </p>
         <div class="alert alert-danger" data-region="unsupported" role="alert" hidden>
             {{#str}}unsupported_browser, quizaccess_pluginiaguard{{/str}}
