@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/quiz/accessrule/pluginiaguard/db" VERSION="20261216" COMMENT="XMLDB file for Moodle mod/quiz/accessrule/pluginiaguard"
+<XMLDB PATH="mod/quiz/accessrule/pluginiaguard/db" VERSION="20261217" COMMENT="XMLDB file for Moodle mod/quiz/accessrule/pluginiaguard"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../../../lib/xmldb/xmldb.xsd"
 >
@@ -20,6 +20,10 @@
         <FIELD NAME="watermark" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="showwarnings" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
         <FIELD NAME="maxviolations" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Violations that lock the session; 0 never locks."/>
+        <FIELD NAME="gaze" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Warns when the student keeps looking away from the screen."/>
+        <FIELD NAME="micro" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Listens for voices with the microphone; only a level is measured, no sound is recorded."/>
+        <FIELD NAME="objects" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Looks for a phone or another person in the camera picture, in the browser."/>
+        <FIELD NAME="aireview" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Review with AI: 0 off, 1 on request, 2 daily for sessions with alerts, 3 daily for all."/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
@@ -37,6 +41,7 @@
         <FIELD NAME="tokenhash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" COMMENT="SHA-256 of the session token; the token itself is never stored."/>
         <FIELD NAME="sidehash" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="SHA-256 of the token of the second camera."/>
         <FIELD NAME="canary" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Word that the hidden instruction asks an AI assistant to write."/>
+        <FIELD NAME="canaryimage" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Word of the instruction drawn as a picture, for assistants that read the screen."/>
         <FIELD NAME="state" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 ready, 1 active, 2 ended, 3 abandoned, 4 locked."/>
         <FIELD NAME="endreason" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="preview" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -103,6 +108,32 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="sessionid-kind" UNIQUE="false" FIELDS="sessionid, kind"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="quizaccess_pluginiaguard_rev" COMMENT="Review of one session by the AI service that the site configured: an opinion for the teacher, never a decision.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="sessionid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 waiting, 1 done, 2 failed."/>
+        <FIELD NAME="verdict" TYPE="char" LENGTH="15" NOTNULL="false" SEQUENCE="false" COMMENT="clean, review, serious or inconclusive."/>
+        <FIELD NAME="confidence" TYPE="int" LENGTH="3" NOTNULL="false" SEQUENCE="false" COMMENT="How sure the service says it is, from 0 to 100."/>
+        <FIELD NAME="summary" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="findings" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON list with the opinion on each kind of alert."/>
+        <FIELD NAME="model" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="images" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Pictures sent to the service."/>
+        <FIELD NAME="tokensin" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="tokensout" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="error" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="lang" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="Language asked for the summary."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="sessionid" TYPE="foreign-unique" FIELDS="sessionid" REFTABLE="quizaccess_pluginiaguard_ses" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
       </INDEXES>
     </TABLE>
   </TABLES>

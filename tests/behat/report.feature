@@ -41,6 +41,29 @@ Feature: Review the sessions of a protected quiz
     And I should see "Locked" in the "Lena Locked" "table_row"
     And "Unlock" "link" should exist in the "Lena Locked" "table_row"
     And "Unlock" "link" should not exist in the "Sam Student" "table_row"
+    And I should not see "AI opinion"
+
+  Scenario: A teacher asks the AI for an opinion on one session
+    Given the following config values are set as admin:
+      | aienabled | 1        | quizaccess_pluginiaguard |
+      | aiapikey  | test-key | quizaccess_pluginiaguard |
+    And the following "activities" exist:
+      | activity | name   | course | idnumber | pluginiaguard_enabled | pluginiaguard_aireview |
+      | quiz     | Quiz 2 | C1     | quiz2    | 1                     | 1                      |
+    And the following "quizaccess_pluginiaguard > sessions" exist:
+      | quiz   | user     | state | violations | events     |
+      | Quiz 2 | student2 | ended | 1          | focus_lost |
+    And I am on the "Quiz 2" "quiz activity" page logged in as teacher1
+    And I follow "Exam Guard report"
+    And I should see "AI opinion"
+    When I click on "View evidence" "link" in the "Olga Other" "table_row"
+    Then I should see "This session has not been reviewed with AI."
+    And I follow "Ask the AI for an opinion"
+    And I should see "You are about to send the chosen sessions (1) to the AI service"
+    And I should see "it changes neither the grade nor the state of the exam"
+    And I press "Send to the AI service"
+    And I should see "Sessions sent to the review with AI: 1"
+    And I should see "Waiting" in the "Olga Other" "table_row"
 
   Scenario: The evidence of a session shows what happened in it
     Given I am on the "Quiz 1" "quiz activity" page logged in as teacher1

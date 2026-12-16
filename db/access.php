@@ -66,6 +66,16 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Send sessions to the AI service that the site configured, to get its opinion on their alerts.
+    'quizaccess/pluginiaguard:aireview' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_MODULE,
+        'archetypes' => [
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
     // Take the quiz without the protection (for example, an agreed accommodation). Nobody has it by default.
     'quizaccess/pluginiaguard:exempt' => [
         'captype' => 'read',

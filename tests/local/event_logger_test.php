@@ -38,6 +38,19 @@ final class event_logger_test extends \advanced_testcase {
     }
 
     /**
+     * What the camera and the microphone notice are warnings: only a microphone that stops counts for the lock.
+     */
+    public function test_live_watch_events_are_warnings(): void {
+        foreach (['gaze_away', 'voice', 'phone_seen', 'person_extra', 'env_virtual'] as $type) {
+            $this->assertSame(event_logger::WARNING, event_logger::severity($type), $type);
+        }
+        foreach (['objects_off', 'env_software', 'mic_ok'] as $type) {
+            $this->assertSame(event_logger::INFO, event_logger::severity($type), $type);
+        }
+        $this->assertSame(event_logger::VIOLATION, event_logger::severity('mic_stopped'));
+    }
+
+    /**
      * Unknown types are dropped, the severity is the one of the server and violations are counted.
      */
     public function test_batch_uses_closed_list_and_server_severity(): void {

@@ -17,14 +17,18 @@
 {{!
     @template quizaccess_pluginiaguard/shell
 
-    Secure exam page: consent, checks before the exam, the frame with the attempt and the notices shown over it.
+    Secure exam page: rules and consent, checks before the exam, the frame with the attempt and the notices shown
+    over it.
 
     Context variables required for this template:
     * quizname - Name of the quiz.
     * viewurl - Address of the quiz page.
     * config - JSON with what the script needs.
-    * lockdown, blockscreens, camera, screen, facecheck, facematch, sidecam, aitrap, watermark, showwarnings - Options.
+    * lockdown, blockscreens, camera, screen, facecheck, facematch, gaze, objects, micro, sidecam, aitrap, watermark,
+      showwarnings - Options.
+    * aireview - Whether a teacher may ask an AI service to review what is recorded.
     * haschecks - Whether any check has to be passed before the exam.
+    * canhide - Whether the exam can be hidden until the student corrects something.
     * hasmaxviolations, maxviolations - Limit of violations, if any.
     * hasretention, retentiondays - Days the evidence is kept, if limited.
     * haspictureretention, pictureretentiondays - Days the pictures are kept, if the quiz takes any and they go first.
@@ -40,11 +44,16 @@
         "screen": true,
         "facecheck": true,
         "facematch": false,
+        "gaze": true,
+        "objects": true,
+        "micro": true,
+        "aireview": false,
         "sidecam": true,
         "aitrap": true,
         "watermark": true,
         "showwarnings": true,
         "haschecks": true,
+        "canhide": true,
         "hasmaxviolations": true,
         "maxviolations": 5,
         "hasretention": true,
@@ -58,19 +67,61 @@
     <div class="pguard-stage pguard-card" data-stage="consent">
         <h2>{{quizname}}</h2>
         <p>{{#str}}shell_intro, quizaccess_pluginiaguard{{/str}}</p>
+        <h3 class="pguard-rules-title">{{#str}}rules_how_title, quizaccess_pluginiaguard{{/str}}</h3>
         <ul class="pguard-list">
             {{#lockdown}}<li>{{#str}}consent_lockdown, quizaccess_pluginiaguard{{/str}}</li>{{/lockdown}}
             {{#blockscreens}}<li>{{#str}}consent_blockscreens, quizaccess_pluginiaguard{{/str}}</li>{{/blockscreens}}
             {{#camera}}<li>{{#str}}consent_camera, quizaccess_pluginiaguard{{/str}}</li>{{/camera}}
             {{#facecheck}}<li>{{#str}}consent_facecheck, quizaccess_pluginiaguard{{/str}}</li>{{/facecheck}}
             {{#facematch}}<li>{{#str}}consent_facematch, quizaccess_pluginiaguard{{/str}}</li>{{/facematch}}
+            {{#gaze}}<li>{{#str}}consent_gaze, quizaccess_pluginiaguard{{/str}}</li>{{/gaze}}
+            {{#objects}}<li>{{#str}}consent_objects, quizaccess_pluginiaguard{{/str}}</li>{{/objects}}
+            {{#micro}}<li>{{#str}}consent_micro, quizaccess_pluginiaguard{{/str}}</li>{{/micro}}
             {{#screen}}<li>{{#str}}consent_screen, quizaccess_pluginiaguard{{/str}}</li>{{/screen}}
             {{#sidecam}}<li>{{#str}}consent_sidecam, quizaccess_pluginiaguard{{/str}}</li>{{/sidecam}}
             <li>{{#str}}consent_signals, quizaccess_pluginiaguard{{/str}}</li>
-            {{#hasmaxviolations}}
-                <li>{{#str}}consent_maxviolations, quizaccess_pluginiaguard, {{maxviolations}}{{/str}}</li>
-            {{/hasmaxviolations}}
+            {{#aireview}}<li>{{#str}}consent_aireview, quizaccess_pluginiaguard{{/str}}</li>{{/aireview}}
         </ul>
+
+        <h3 class="pguard-rules-title">{{#str}}rules_do_title, quizaccess_pluginiaguard{{/str}}</h3>
+        <ul class="pguard-list pguard-rules-do">
+            <li>{{#str}}rules_do_prepare, quizaccess_pluginiaguard{{/str}}</li>
+            <li>{{#str}}rules_do_alone, quizaccess_pluginiaguard{{/str}}</li>
+            {{#camera}}<li>{{#str}}rules_do_camera, quizaccess_pluginiaguard{{/str}}</li>{{/camera}}
+            {{#gaze}}<li>{{#str}}rules_do_gaze, quizaccess_pluginiaguard{{/str}}</li>{{/gaze}}
+            {{#micro}}<li>{{#str}}rules_do_silence, quizaccess_pluginiaguard{{/str}}</li>{{/micro}}
+            {{#lockdown}}<li>{{#str}}rules_do_window, quizaccess_pluginiaguard{{/str}}</li>{{/lockdown}}
+        </ul>
+
+        <h3 class="pguard-rules-title">{{#str}}rules_dont_title, quizaccess_pluginiaguard{{/str}}</h3>
+        <ul class="pguard-list pguard-rules-dont">
+            {{#lockdown}}
+                <li>{{#str}}rules_dont_leave, quizaccess_pluginiaguard{{/str}}</li>
+                <li>{{#str}}rules_dont_copy, quizaccess_pluginiaguard{{/str}}</li>
+            {{/lockdown}}
+            {{#blockscreens}}<li>{{#str}}rules_dont_screens, quizaccess_pluginiaguard{{/str}}</li>{{/blockscreens}}
+            {{#camera}}<li>{{#str}}rules_dont_away, quizaccess_pluginiaguard{{/str}}</li>{{/camera}}
+            {{#gaze}}<li>{{#str}}rules_dont_look, quizaccess_pluginiaguard{{/str}}</li>{{/gaze}}
+            <li>{{#str}}rules_dont_phone, quizaccess_pluginiaguard{{/str}}</li>
+            <li>{{#str}}rules_dont_people, quizaccess_pluginiaguard{{/str}}</li>
+            <li>{{#str}}rules_dont_ai, quizaccess_pluginiaguard{{/str}}</li>
+            {{#aitrap}}<li>{{#str}}rules_dont_notes, quizaccess_pluginiaguard{{/str}}</li>{{/aitrap}}
+        </ul>
+
+        <h3 class="pguard-rules-title">{{#str}}rules_what_title, quizaccess_pluginiaguard{{/str}}</h3>
+        <ol class="pguard-list pguard-rules-steps">
+            {{#showwarnings}}<li>{{#str}}rules_step_notice, quizaccess_pluginiaguard{{/str}}</li>{{/showwarnings}}
+            <li>{{#str}}rules_step_record, quizaccess_pluginiaguard{{/str}}</li>
+            {{#canhide}}<li>{{#str}}rules_step_hidden, quizaccess_pluginiaguard{{/str}}</li>{{/canhide}}
+            {{#hasmaxviolations}}
+                <li>
+                    <strong>{{#str}}consent_maxviolations, quizaccess_pluginiaguard, {{maxviolations}}{{/str}}</strong>
+                    {{#str}}rules_step_lock, quizaccess_pluginiaguard{{/str}}
+                </li>
+            {{/hasmaxviolations}}
+            {{^hasmaxviolations}}<li>{{#str}}rules_step_nolock, quizaccess_pluginiaguard{{/str}}</li>{{/hasmaxviolations}}
+            <li>{{#str}}rules_step_human, quizaccess_pluginiaguard{{/str}}</li>
+        </ol>
         <p class="pguard-small">
             {{#str}}consent_data, quizaccess_pluginiaguard{{/str}}
             {{#hasretention}}{{#str}}consent_retention, quizaccess_pluginiaguard, {{retentiondays}}{{/str}}{{/hasretention}}
@@ -138,6 +189,11 @@
                     <p class="pguard-msg pguard-good" data-msg="ok" hidden>
                         {{#str}}msg_identity_ok, quizaccess_pluginiaguard{{/str}}
                     </p>
+                    {{#objects}}
+                    <p class="pguard-msg pguard-bad" data-region="phone-warning" hidden>
+                        {{#str}}msg_phone_warning, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    {{/objects}}
                 </div>
             </li>
             {{/camera}}
@@ -169,6 +225,34 @@
                 </div>
             </li>
             {{/screen}}
+            {{#micro}}
+            <li class="pguard-check" data-check="micro">
+                <div class="pguard-check-head">
+                    <span class="pguard-dot" aria-hidden="true"></span>
+                    <strong>{{#str}}check_micro, quizaccess_pluginiaguard{{/str}}</strong>
+                </div>
+                <p>{{#str}}check_micro_help, quizaccess_pluginiaguard{{/str}}</p>
+                <div class="pguard-meter" data-region="micro-meter" aria-hidden="true" hidden>
+                    <div class="pguard-meter-level" data-region="micro-level"></div>
+                </div>
+                <div class="pguard-actions">
+                    <button type="button" class="btn btn-secondary" data-action="micro">
+                        {{#str}}check_micro_button, quizaccess_pluginiaguard{{/str}}
+                    </button>
+                </div>
+                <div role="status">
+                    <p class="pguard-msg pguard-bad" data-msg="denied" hidden>
+                        {{#str}}msg_micro_denied, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg" data-msg="speak" hidden>
+                        {{#str}}msg_micro_speak, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                    <p class="pguard-msg pguard-good" data-msg="ok" hidden>
+                        {{#str}}msg_micro_ok, quizaccess_pluginiaguard{{/str}}
+                    </p>
+                </div>
+            </li>
+            {{/micro}}
             {{#blockscreens}}
             <li class="pguard-check" data-check="screens">
                 <div class="pguard-check-head">
@@ -229,13 +313,18 @@
             {{#screen}}
                 <span class="pguard-pill" data-pill="screen">{{#str}}bar_screen, quizaccess_pluginiaguard{{/str}}</span>
             {{/screen}}
+            {{#micro}}
+                <span class="pguard-pill" data-pill="micro">{{#str}}bar_micro, quizaccess_pluginiaguard{{/str}}</span>
+            {{/micro}}
             {{#sidecam}}
                 <span class="pguard-pill" data-pill="sidecam">{{#str}}bar_sidecam, quizaccess_pluginiaguard{{/str}}</span>
             {{/sidecam}}
             <span class="pguard-pill" data-pill="connection">{{#str}}bar_connection, quizaccess_pluginiaguard{{/str}}</span>
             {{#showwarnings}}
                 <span class="pguard-bar-count" data-region="incidents" hidden>
-                    {{#str}}bar_incidents, quizaccess_pluginiaguard{{/str}} <strong data-region="incident-count">0</strong>
+                    {{#str}}bar_incidents, quizaccess_pluginiaguard{{/str}}
+                    <strong><span data-region="incident-count">0</span>{{#hasmaxviolations}}
+                        / {{maxviolations}}{{/hasmaxviolations}}</strong>
                 </span>
             {{/showwarnings}}
             {{#camera}}
@@ -245,9 +334,25 @@
         <div class="pguard-frame-wrap">
             <iframe class="pguard-frame" data-region="frame" title="{{quizname}}"></iframe>
             {{#watermark}}<div class="pguard-watermark" data-region="watermark" aria-hidden="true"></div>{{/watermark}}
-            <div class="pguard-toast" data-region="toast" role="status" hidden>
-                {{#str}}toast_recorded, quizaccess_pluginiaguard{{/str}}
+            {{#showwarnings}}
+            <div class="pguard-notice" data-region="notice" role="alert" hidden>
+                <strong data-region="notice-text"></strong>
+                <span data-region="notice-recorded" hidden>{{#str}}toast_recorded, quizaccess_pluginiaguard{{/str}}</span>
             </div>
+            <div hidden>
+                <span data-notice="focus">{{#str}}notice_focus, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="fullscreen">{{#str}}notice_fullscreen, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="screens">{{#str}}notice_screens, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="clipboard">{{#str}}notice_clipboard, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="devtools">{{#str}}notice_devtools, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="noface">{{#str}}notice_noface, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="manyfaces">{{#str}}notice_manyfaces, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="gaze">{{#str}}notice_gaze, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="phone">{{#str}}notice_phone, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="person">{{#str}}notice_person, quizaccess_pluginiaguard{{/str}}</span>
+                <span data-notice="voice">{{#str}}notice_voice, quizaccess_pluginiaguard{{/str}}</span>
+            </div>
+            {{/showwarnings}}
 
             <div class="pguard-overlay" data-overlay="starting" role="alert" hidden>
                 <div class="pguard-overlay-box">

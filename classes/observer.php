@@ -130,12 +130,16 @@ class observer {
             $answers .= ' ' . \core_text::strtolower(implode(' ', $parts));
         }
         foreach ($sessions as $session) {
-            if (\core_text::strpos($answers, \core_text::strtolower($session->canary)) === false) {
-                continue;
+            // The word hidden in the text of the questions, and the one drawn as a picture for those that read the screen.
+            $words = ['text' => (string) $session->canary, 'image' => (string) ($session->canaryimage ?? '')];
+            foreach ($words as $tag => $word) {
+                if ($word === '' || \core_text::strpos($answers, \core_text::strtolower($word)) === false) {
+                    continue;
+                }
+                event_logger::log_server($session, 'canary_hit', null, ['tag' => $tag]);
+                $session->violations = (int) $session->violations + 1;
+                $DB->set_field(config::TABLE_SESSIONS, 'violations', $session->violations, ['id' => $session->id]);
             }
-            event_logger::log_server($session, 'canary_hit');
-            $session->violations = (int) $session->violations + 1;
-            $DB->set_field(config::TABLE_SESSIONS, 'violations', $session->violations, ['id' => $session->id]);
         }
     }
 }

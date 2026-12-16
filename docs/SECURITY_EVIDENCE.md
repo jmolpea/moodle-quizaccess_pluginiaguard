@@ -49,15 +49,25 @@ Students never see evidence, not even their own, except through the export of th
 
 ## Secrets
 
-- No secret is written in the code and the plugin has no keys or passwords to configure.
+- No secret is written in the code. The only key is the one of the optional AI service: a site setting
+  of the password type, sent only in the header of the request to that service, never shown to teachers,
+  never written to the log and never stored with the reason of a failed request.
 - The secret of a session is generated with `random_bytes()`. Only its SHA-256 is stored, so a copy of
   the database does not let anybody take over a session.
 
 ## Third-party code and remote content
 
-- One library, bundled, pinned and declared in `thirdpartylibs.xml`: @vladmandic/face-api 1.7.15 (MIT),
-  with the SHA-256 of each file in `thirdparty/faceapi/readme_moodle.txt`.
-- The plugin downloads nothing at run time and calls no external service.
+- Two libraries, bundled, pinned and declared in `thirdpartylibs.xml`: @vladmandic/face-api 1.7.15 (MIT)
+  and the COCO-SSD lite MobileNet v2 model of tfjs-models 2.2.2 (Apache 2.0), with the SHA-256 of each
+  file in their `readme_moodle.txt`. The model is data, not code.
+- The plugin downloads no code at run time. It calls one external service, and only if an administrator
+  switches the review with AI on and a teacher chooses it in a quiz: the address is the fixed one of
+  Anthropic, or the one the administrator types for a compatible service. Requests go through Moodle's
+  `curl` class, so the site's rules on blocked hosts and ports apply.
+- What comes back from the AI service is treated as untrusted: it must be JSON with a verdict and
+  assessments from closed lists, its text is cleaned and length-limited, and it is shown escaped. The
+  instructions tell the model that text inside the evidence is never an order, and nothing in the plugin
+  acts on the opinion.
 
 ## Abuse limits
 
@@ -68,21 +78,28 @@ pictures per session, time between pictures, size of a picture.
 
 - The rule is off in every quiz until a teacher switches it on.
 - Face comparison is off for the whole site until an administrator allows it.
+- The review with AI is off for the whole site until an administrator allows it and enters a service, and
+  off in every quiz until a teacher chooses it. Sending sessions needs its own capability, a POST with
+  `sesskey` and a confirmation that says what will be sent.
+- The watch of the head, of phones and people and of voices is off in every quiz until a teacher chooses it.
 - Nobody has the capability to take a protected quiz without protection.
 - Pictures are deleted after 7 days and the rest of the evidence after 90 days, unless the administrator
   changes either period.
 
 ## Logging
 
-Moodle events: session started, ended, locked, unlocked, viewed and deleted, and report viewed (report,
-live panel or download). Exceptions are not swallowed: a failed call reaches the page, which shows it.
+Moodle events: session started, ended, locked, unlocked, viewed and deleted, report viewed (report,
+live panel or download) and review with AI requested. Exceptions are not swallowed: a failed call reaches the page, which shows it.
 
 ## Privacy
 
-`classes/privacy/provider.php` declares the three tables with personal data and the stored files, and
-implements export, deletion for a user, for a list of users and for a whole context.
+`classes/privacy/provider.php` declares the four tables with personal data, the stored files and the AI
+service as an external location, and implements export, deletion for a user, for a list of users and for
+a whole context.
 
-**LEGAL-REVIEW-REQUIRED:** camera pictures, screen pictures and, if allowed, face comparison. The site
+**LEGAL-REVIEW-REQUIRED:** camera pictures, screen pictures, the use of the microphone (no sound is
+stored), the review with AI (pictures of people sent to a processor chosen by the site; the opinion must
+not be the only ground for a decision) and, if allowed, face comparison. The site
 that uses the plugin needs a legal basis, information for students and, where the law asks for it, a data
 protection impact assessment. Face comparison produces no stored template: the browser sends a similarity
 percentage only.

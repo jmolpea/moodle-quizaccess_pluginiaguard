@@ -39,7 +39,13 @@ class capture_store {
     public const KINDS = ['camera', 'screen', 'sidecam', 'identity'];
 
     /** @var string[] Reasons for taking a picture. */
-    public const REASONS = ['periodic', 'start', 'focus', 'face', 'screens', 'fullscreen', 'clipboard', 'manual'];
+    public const REASONS = [
+        'periodic', 'start', 'focus', 'face', 'screens', 'fullscreen', 'clipboard', 'manual', 'gaze', 'phone', 'person',
+        'voice',
+    ];
+
+    /** @var string[] Reasons that mark a camera picture for review whatever the faces counted in it. */
+    public const CAMERA_ALERTS = ['gaze', 'phone', 'person', 'voice'];
 
     /** @var int Largest number of identity pictures of one session. */
     public const MAX_IDENTITY = 5;
@@ -133,7 +139,7 @@ class capture_store {
      */
     public static function is_flagged(string $kind, string $reason, ?int $faces, ?int $match): bool {
         if ($kind === 'camera' || $kind === 'identity') {
-            if ($faces !== null && $faces !== 1) {
+            if (($faces !== null && $faces !== 1) || in_array($reason, self::CAMERA_ALERTS, true)) {
                 return true;
             }
             return $match !== null && $match < config::match_threshold();
@@ -204,6 +210,28 @@ class capture_store {
             $conditions['kind'] = $kind;
         }
         return $DB->get_records(config::TABLE_SHOTS, $conditions, 'timecreated ASC, id ASC');
+    }
+
+    /**
+     * The image of a stored picture.
+     *
+     * @param \stdClass $session Session record
+     * @param \stdClass $shot Picture record
+     * @return string|null The JPEG, or null when the image is no longer kept
+     */
+    public static function content(\stdClass $session, \stdClass $shot): ?string {
+        if ((int) $shot->filesize === 0) {
+            return null;
+        }
+        $file = get_file_storage()->get_file(
+            $session->contextid,
+            config::COMPONENT,
+            config::FILEAREA,
+            $shot->id,
+            '/',
+            'shot.jpg'
+        );
+        return $file ? $file->get_content() : null;
     }
 
     /**

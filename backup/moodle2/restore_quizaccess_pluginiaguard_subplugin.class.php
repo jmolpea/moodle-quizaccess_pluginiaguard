@@ -54,7 +54,7 @@ class restore_quizaccess_pluginiaguard_subplugin extends restore_mod_quiz_access
         global $DB;
         $names = [
             'enabled', 'lockdown', 'blockscreens', 'camera', 'screen', 'facecheck', 'facematch', 'sidecam', 'aitrap',
-            'watermark', 'showwarnings',
+            'watermark', 'showwarnings', 'gaze', 'micro', 'objects',
         ];
         $data = (object) $data;
         $record = new stdClass();
@@ -63,6 +63,7 @@ class restore_quizaccess_pluginiaguard_subplugin extends restore_mod_quiz_access
             $record->{$name} = empty($data->{$name}) ? 0 : 1;
         }
         $record->maxviolations = max(0, min(9999, (int) ($data->maxviolations ?? 0)));
+        $record->aireview = max(0, min(3, (int) ($data->aireview ?? 0)));
         $record->timemodified = time();
         if (!$DB->record_exists('quizaccess_pluginiaguard', ['quizid' => $record->quizid])) {
             $DB->insert_record('quizaccess_pluginiaguard', $record);

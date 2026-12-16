@@ -29,6 +29,9 @@
     * events, hasevents, showall, allurl - Timeline.
     * camera, hascamera, screen, hasscreen, sidecam, hassidecam - Pictures.
     * reporturl, reviewurl, unlockurl, deleteurl - Links.
+    * hasai, aistatus, aiurl, aiagain - Whether the quiz uses the review with AI, its state and the link to ask for one.
+    * aidone, aiverdict, aiclass, aiconfidence, aisummary, aimeta - Opinion of the AI service.
+    * aifindings, hasaifindings - Its opinion on each kind of alert: alert, assessment, class and note.
 
     Example context (json):
     {
@@ -78,7 +81,26 @@
         "reporturl": "https://example.com/mod/quiz/accessrule/pluginiaguard/report.php?cmid=1",
         "reviewurl": "",
         "unlockurl": "",
-        "deleteurl": ""
+        "deleteurl": "",
+        "hasai": true,
+        "aistatus": "",
+        "aiurl": "https://example.com/mod/quiz/accessrule/pluginiaguard/review.php?cmid=1",
+        "aiagain": true,
+        "aidone": true,
+        "aiverdict": "Worth a look",
+        "aiclass": "pguard-moderate",
+        "aiconfidence": 70,
+        "aisummary": "The student left the exam twice. Picture 3 shows another window on the screen.",
+        "aimeta": "claude-opus-5-5, 16/12/26, 10:40, 6 pictures sent",
+        "aifindings": [
+            {
+                "alert": "Left the exam (another window, tab or program)",
+                "assessment": "Supported by the evidence",
+                "class": "pguard-low",
+                "note": "Picture 3 shows a chat window over the exam."
+            }
+        ],
+        "hasaifindings": true
     }
 }}
 <div class="pguard-session">
@@ -120,6 +142,50 @@
         </div>
     </div>
     <p class="pguard-small">{{#str}}score_disclaimer, quizaccess_pluginiaguard{{/str}}</p>
+
+    {{#hasai}}
+    <h3>{{#str}}section_ai, quizaccess_pluginiaguard{{/str}}</h3>
+    <div class="pguard-ai">
+        {{#aidone}}
+        <p>
+            <span class="pguard-badge {{aiclass}}">{{aiverdict}}</span>
+            <span class="pguard-small">{{#str}}ai_confidence, quizaccess_pluginiaguard, {{aiconfidence}}{{/str}}</span>
+        </p>
+        <p>{{aisummary}}</p>
+        {{#hasaifindings}}
+        <table class="generaltable pguard-timeline">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}col_event, quizaccess_pluginiaguard{{/str}}</th>
+                    <th scope="col">{{#str}}col_aiassessment, quizaccess_pluginiaguard{{/str}}</th>
+                    <th scope="col">{{#str}}col_details, quizaccess_pluginiaguard{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#aifindings}}
+                <tr>
+                    <td>{{alert}}</td>
+                    <td><span class="pguard-badge {{class}}">{{assessment}}</span></td>
+                    <td>{{note}}</td>
+                </tr>
+                {{/aifindings}}
+            </tbody>
+        </table>
+        {{/hasaifindings}}
+        <p class="pguard-small">{{aimeta}}</p>
+        {{/aidone}}
+        {{^aidone}}<p>{{aistatus}}</p>{{/aidone}}
+        {{#aidone}}<p class="pguard-small">{{#str}}ai_disclaimer, quizaccess_pluginiaguard{{/str}}</p>{{/aidone}}
+        {{#aiurl}}
+        <p>
+            <a class="btn btn-secondary" href="{{aiurl}}">
+                {{#aiagain}}{{#str}}aireview_again, quizaccess_pluginiaguard{{/str}}{{/aiagain}}
+                {{^aiagain}}{{#str}}aireview_one, quizaccess_pluginiaguard{{/str}}{{/aiagain}}
+            </a>
+        </p>
+        {{/aiurl}}
+    </div>
+    {{/hasai}}
 
     <h3>{{#str}}section_summary, quizaccess_pluginiaguard{{/str}}</h3>
     {{#hassummary}}

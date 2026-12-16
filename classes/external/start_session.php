@@ -115,6 +115,7 @@ class start_session extends external_api {
             'sessionid' => (int) $session->id,
             'servertime' => time(),
             'canary' => (string) $session->canary,
+            'canaryimage' => (string) $session->canaryimage,
             'sideurl' => $sideurl,
             'sideqr' => $sideqr,
         ];
@@ -131,6 +132,7 @@ class start_session extends external_api {
             'sessionid' => new external_value(PARAM_INT, 'Session id'),
             'servertime' => new external_value(PARAM_INT, 'Time of the server'),
             'canary' => new external_value(PARAM_ALPHA, 'Word of the hidden instruction for AI assistants, or empty'),
+            'canaryimage' => new external_value(PARAM_ALPHA, 'Word of the instruction drawn as a picture, or empty'),
             'sideurl' => new external_value(PARAM_URL, 'Address to open on the phone used as second camera, or empty'),
             'sideqr' => new external_value(PARAM_RAW, 'QR code of that address as a data URI, or empty'),
         ]);

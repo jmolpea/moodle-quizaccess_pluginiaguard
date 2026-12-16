@@ -67,6 +67,7 @@ class shell {
             'timelimit' => (int) ($quiz->timelimit ?? 0),
             'threshold' => config::match_threshold(),
             'faceurl' => (new \moodle_url('/mod/quiz/accessrule/pluginiaguard/thirdparty/faceapi'))->out(false),
+            'objectsurl' => (new \moodle_url('/mod/quiz/accessrule/pluginiaguard/thirdparty/cocossd'))->out(false),
             'profileurl' => $profileurl,
             'watermark' => fullname($user),
             'traptext' => get_string('aitrap_text', config::COMPONENT, '{CANARY}'),
@@ -80,7 +81,11 @@ class shell {
             'hasretention' => config::retention_days() > 0,
             'pictureretentiondays' => config::picture_retention_days(),
             'haspictureretention' => self::pictures_go_first($options),
-            'haschecks' => $options['camera'] || $options['screen'] || $options['blockscreens'] || $options['sidecam'],
+            'haschecks' => $options['camera'] || $options['screen'] || $options['blockscreens'] || $options['sidecam']
+                || $options['micro'],
+            'canhide' => $options['camera'] || $options['screen'] || $options['blockscreens'] || $options['micro']
+                || $options['lockdown'],
+            'aireview' => !empty($options['aireview']),
             'hasmaxviolations' => $options['maxviolations'] > 0,
             'maxviolations' => $options['maxviolations'],
         ];

@@ -44,6 +44,11 @@ class scorer {
         'print' => [5, 10],
         'devtools' => [5, 10],
         'capturestopped' => [10, 20],
+        'gazeaway' => [3, 12],
+        'voice' => [3, 12],
+        'phone' => [8, 24],
+        'extraperson' => [6, 18],
+        'virtual' => [10, 10],
         'multiface' => [5, 20],
         'mismatch' => [8, 30],
         'synthetic' => [10, 30],
@@ -55,6 +60,7 @@ class scorer {
         'sidecamlost' => [5, 15],
         'restarted' => [5, 15],
         'fastpages' => [5, 20],
+        'steadypages' => [8, 16],
     ];
 
     /** @var int Score from which the confidence is high. */
@@ -65,6 +71,18 @@ class scorer {
 
     /** @var int Milliseconds per question under which a page with answers counts as answered too fast. */
     public const FAST_MS = 2500;
+
+    /** @var int Key presses that a page needs before the rhythm of the typing is looked at. */
+    public const RHYTHM_KEYS = 60;
+
+    /**
+     * @var float Spread of the pauses between keys, as a share of their mean, under which the typing is too even
+     *            for a person. People pause to think and vary several times more than this.
+     */
+    public const RHYTHM_SPREAD = 0.2;
+
+    /** @var int Mean pause between keys, in milliseconds, under which nobody types for a whole page. */
+    public const RHYTHM_FASTEST = 40;
 
     /**
      * Calculates and stores the score of a session.
@@ -123,7 +141,12 @@ class scorer {
             'clipboard' => $count('copy', 'cut', 'paste', 'contextmenu'),
             'print' => $count('print'),
             'devtools' => $count('devtools'),
-            'capturestopped' => $count('camera_stopped', 'screen_stopped'),
+            'capturestopped' => $count('camera_stopped', 'screen_stopped', 'mic_stopped'),
+            'gazeaway' => $count('gaze_away'),
+            'voice' => $count('voice'),
+            'phone' => $count('phone_seen'),
+            'extraperson' => $count('person_extra'),
+            'virtual' => min(1, $count('env_virtual')),
             'synthetic' => $count('synthetic_input'),
             'silentchange' => $count('silent_change'),
             'webdriver' => $count('webdriver'),
@@ -134,6 +157,7 @@ class scorer {
             'restarted' => $count('session_restarted'),
             'pages' => 0,
             'fastpages' => 0,
+            'steadypages' => 0,
         ];
 
         $summaries = $DB->get_records(
@@ -149,6 +173,9 @@ class scorer {
             $ms = (int) $summary->duration;
             if (!empty($data['answered']) && $ms > 0 && $ms / $questions < self::FAST_MS) {
                 $stats['fastpages']++;
+            }
+            if (self::steady_typing((int) ($data['keys'] ?? 0), (int) ($data['mean'] ?? 0), (int) ($data['sd'] ?? 0))) {
+                $stats['steadypages']++;
             }
         }
 
@@ -182,6 +209,21 @@ class scorer {
         $stats['seconds'] = max(0, (int) $end - (int) ($session->timestarted ?: $session->timecreated));
 
         return $stats;
+    }
+
+    /**
+     * Whether the typing on a page was as even, or as fast, as only a program types.
+     *
+     * @param int $keys Key presses on the page
+     * @param int $mean Mean pause between two keys, in milliseconds
+     * @param int $sd Standard deviation of those pauses, in milliseconds
+     * @return bool
+     */
+    public static function steady_typing(int $keys, int $mean, int $sd): bool {
+        if ($keys < self::RHYTHM_KEYS || $mean <= 0) {
+            return false;
+        }
+        return $mean < self::RHYTHM_FASTEST || $sd / $mean < self::RHYTHM_SPREAD;
     }
 
     /**
@@ -230,7 +272,12 @@ class scorer {
         if ($get('webdriver') > 0 || $get('canary') > 0 || $get('synthetic') >= 5 || $get('silentchange') >= 3) {
             return 'likely';
         }
-        if ($get('synthetic') > 0 || $get('silentchange') > 0 || $get('fastpages') >= 2) {
+        $signs = $get('synthetic') > 0 || $get('silentchange') > 0 || $get('fastpages') >= 2;
+        // Typing that is too even is a sign on its own, and with any other sign it leaves little doubt.
+        if ($get('steadypages') > 0) {
+            return $signs ? 'likely' : 'suspected';
+        }
+        if ($signs) {
             return 'suspected';
         }
         return 'none';

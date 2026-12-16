@@ -24,6 +24,8 @@
 
 namespace quizaccess_pluginiaguard\local;
 
+use quizaccess_pluginiaguard\local\ai\failure;
+use quizaccess_pluginiaguard\local\ai\provider;
 use quizaccess_pluginiaguard\table\sessions_table;
 
 /**
@@ -34,11 +36,21 @@ use quizaccess_pluginiaguard\table\sessions_table;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class session_view {
+    /** @var string[] Pieces of the data of an event that are shown to the teacher in words. */
+    protected const DETAILS = ['faces', 'level', 'mouth', 'score'];
+
     /** @var string[] Stats shown in the summary, in order. */
     public const SUMMARY_STATS = [
         'focuslost', 'fullscreenexit', 'screenextended', 'clipboard', 'print', 'devtools', 'capturestopped', 'noface',
-        'multiface', 'mismatch', 'synthetic', 'silentchange', 'webdriver', 'extension', 'canary', 'gaps', 'sidecamlost',
-        'restarted', 'fastpages',
+        'multiface', 'mismatch', 'gazeaway', 'voice', 'phone', 'extraperson', 'synthetic', 'silentchange', 'webdriver',
+        'extension', 'canary', 'steadypages', 'virtual', 'gaps', 'sidecamlost', 'restarted', 'fastpages',
+    ];
+
+    /** @var string[] Style of each opinion of the AI service on a kind of alert. */
+    public const ASSESSMENT_CLASSES = [
+        'confirmed' => 'pguard-low',
+        'false_alarm' => 'pguard-high',
+        'unclear' => 'pguard-info',
     ];
 
     /** @var int Largest number of events shown. */
@@ -115,10 +127,119 @@ class session_view {
             $data['deleteurl'] = $url->out(false);
         }
 
+        $data += self::review($session, $context);
         $data['events'] = self::events($session, $all);
         $data['hasevents'] = !empty($data['events']);
         $data += self::pictures($session, $user);
         return $data;
+    }
+
+    /**
+     * The opinion of the AI service on a session, ready for the template.
+     *
+     * @param \stdClass $session Session record
+     * @param \context_module $context Context of the quiz
+     * @return array
+     */
+    protected static function review(\stdClass $session, \context_module $context): array {
+        $component = config::COMPONENT;
+        $options = config::options_for_quiz((int) $session->quizid);
+        $review = reviewer::get((int) $session->id);
+        $data = [
+            'hasai' => false,
+            'aiurl' => '',
+            'aiagain' => false,
+            'aidone' => false,
+            'aistatus' => '',
+            'aifindings' => [],
+        ];
+        if ($options['aireview'] === config::AI_OFF && !$review) {
+            return $data;
+        }
+        $data['hasai'] = true;
+        $canask = $options['aireview'] !== config::AI_OFF
+            && in_array((int) $session->state, reviewer::REVIEWABLE, true)
+            && has_capability('quizaccess/pluginiaguard:aireview', $context);
+        $pending = $review && (int) $review->status === reviewer::PENDING;
+        if ($canask && !$pending) {
+            $data['aiurl'] = (new \moodle_url('/mod/quiz/accessrule/pluginiaguard/review.php', [
+                'cmid' => $context->instanceid,
+                'sessionids[0]' => $session->id,
+            ]))->out(false);
+            $data['aiagain'] = (bool) $review;
+        }
+        if (!$review) {
+            $data['aistatus'] = get_string('ai_none', $component);
+            return $data;
+        }
+        if ((int) $review->status === reviewer::PENDING) {
+            $data['aistatus'] = get_string('ai_pending_long', $component);
+            return $data;
+        }
+        if ((int) $review->status === reviewer::FAILED) {
+            $data['aistatus'] = get_string('ai_failed_long', $component, self::failure_text((string) $review->error));
+            return $data;
+        }
+        $verdict = isset(sessions_table::VERDICT_CLASSES[$review->verdict]) ? $review->verdict : 'inconclusive';
+        $data['aidone'] = true;
+        $data['aiverdict'] = get_string('ai_' . $verdict, $component);
+        $data['aiclass'] = sessions_table::VERDICT_CLASSES[$verdict];
+        $data['aiconfidence'] = (int) $review->confidence;
+        $data['aisummary'] = (string) $review->summary;
+        $data['aimeta'] = get_string('ai_meta', $component, (object) [
+            'model' => s((string) $review->model),
+            'date' => userdate($review->timemodified, get_string('strftimedatetimeshort', 'langconfig')),
+            'images' => (int) $review->images,
+        ]);
+        $manager = get_string_manager();
+        foreach ((json_decode((string) $review->findings, true) ?: []) as $finding) {
+            $key = 'evt_' . ($finding['alert'] ?? '');
+            $assessment = in_array($finding['assessment'] ?? '', provider::ASSESSMENTS, true)
+                ? $finding['assessment'] : 'unclear';
+            $data['aifindings'][] = [
+                'alert' => $manager->string_exists($key, $component)
+                    ? get_string($key, $component)
+                    : get_string('ai_otherfinding', $component),
+                'assessment' => get_string('ai_assessment_' . $assessment, $component),
+                'class' => self::ASSESSMENT_CLASSES[$assessment],
+                'note' => (string) ($finding['note'] ?? ''),
+            ];
+        }
+        $data['hasaifindings'] = !empty($data['aifindings']);
+        return $data;
+    }
+
+    /**
+     * Words for the teacher about why a review failed.
+     *
+     * @param string $error Code of the failure, followed by the detail given by the service
+     * @return string
+     */
+    protected static function failure_text(string $error): string {
+        [$code, $detail] = array_pad(explode(' ', $error, 2), 2, '');
+        $known = [failure::TEMPORARY, failure::CONFIG, failure::ANSWER];
+        $text = in_array($code, $known, true) ? get_string($code, config::COMPONENT) : $error;
+        return trim($text . ' ' . $detail);
+    }
+
+    /**
+     * One piece of the data of an event, in words where there are words for it.
+     *
+     * @param string $name Name of the piece
+     * @param mixed $value Its value
+     * @return string
+     */
+    protected static function detail_text(string $name, $value): string {
+        if (!is_scalar($value)) {
+            return $name;
+        }
+        if (!in_array($name, self::DETAILS, true)) {
+            return $name . ': ' . $value;
+        }
+        if ($name === 'mouth') {
+            $value = get_string($value ? 'yes' : 'no');
+        }
+        return get_string('detail_' . $name, config::COMPONENT, $value);
     }
 
     /**
@@ -161,7 +282,7 @@ class session_view {
             $key = 'evt_' . $record->eventtype;
             $details = [];
             foreach ((json_decode((string) $record->payload, true) ?: []) as $name => $value) {
-                $details[] = $name . ': ' . $value;
+                $details[] = self::detail_text((string) $name, $value);
             }
             $events[] = [
                 'time' => userdate($record->timecreated, get_string('strftimetime24seconds', config::COMPONENT)),

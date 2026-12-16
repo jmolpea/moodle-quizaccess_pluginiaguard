@@ -25,10 +25,14 @@
  */
 
 import * as Api from './api';
+import * as Environment from './environment';
 import * as Face from './face';
 import * as Lockdown from './lockdown';
 import * as Media from './media';
+import * as Monitor from './monitor';
+import * as Objects from './objects';
 import * as Signals from './signals';
+import * as Voice from './voice';
 
 // Events that are sent at once, shown to the user and followed by extra pictures.
 const INCIDENTS = {
@@ -43,7 +47,37 @@ const INCIDENTS = {
     'devtools': '',
     'camera_stopped': '',
     'screen_stopped': '',
+    'mic_stopped': '',
 };
+
+// Notice that tells the user what was recorded, by type of event.
+const NOTICES = {
+    'focus_lost': 'focus',
+    'fullscreen_exit': 'fullscreen',
+    'screen_extended': 'screens',
+    'copy': 'clipboard',
+    'cut': 'clipboard',
+    'paste': 'clipboard',
+    'contextmenu': 'clipboard',
+    'print': 'clipboard',
+    'devtools': 'devtools',
+};
+
+// Reasons of the pictures that the live watch asks for: they keep their reason whatever the picture shows.
+const WATCH_REASONS = ['face', 'gaze', 'phone', 'person', 'voice'];
+
+// Milliseconds that a notice stays on the screen: when it only warns, and when something was recorded.
+const NOTICE_WARNS = 6000;
+const NOTICE_RECORDED = 9000;
+
+// Milliseconds in which the same warning is not shown again.
+const NOTICE_GAP = 20000;
+
+// Camera pictures in a row in which the face has to look like somebody else before it is recorded.
+const MISMATCH_SHOTS = 2;
+
+// Score from which the object model is taken to see a phone in the identity picture.
+const PHONE_SCORE = 0.5;
 
 // Largest width of the pictures, in pixels.
 const CAMERA_WIDTH = 640;
@@ -57,6 +91,9 @@ let root = null;
 const session = {
     token: '',
     canary: '',
+    canaryimage: '',
+    lastKey: 0,
+    objectsTold: false,
     stage: 'consent',
     clock: 0,
     locked: false,
@@ -69,22 +106,25 @@ const session = {
     syncing: false,
     question: '',
 };
-const streams = {camera: null, screen: null};
+const streams = {camera: null, screen: null, micro: null};
 const checks = {};
 const queue = [];
 const shots = {
     camera: {busy: false, full: false, last: 0},
     screen: {busy: false, full: false, last: 0},
 };
-const faces = {identity: null, status: 'ok'};
+const faces = {identity: null, status: 'ok', differs: 0};
+const noticed = {};
 const preflights = [];
 const returns = [];
 const nested = new WeakSet();
 let timers = [];
 let nestedTimer = 0;
 let flushTimer = 0;
-let toastTimer = 0;
+let noticeTimer = 0;
+let meterTimer = 0;
 let signals = null;
+let monitor = null;
 
 /**
  * An element of the page marked as a region.
@@ -150,6 +190,9 @@ function isSupported() {
     if (options.screen && !Media.canShareScreen()) {
         return false;
     }
+    if (options.micro && !(Media.canUseCamera() && Voice.isSupported())) {
+        return false;
+    }
     if (options.blockscreens && !Lockdown.screensSupported()) {
         return false;
     }
@@ -189,19 +232,51 @@ function report(type, data, duration, question) {
  * @param {string} type Type of event
  */
 function onIncident(type) {
-    if (config.options.showwarnings) {
-        const toast = region('toast');
-        show(toast, true);
-        window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => show(toast, false), 4000);
+    if (NOTICES[type]) {
+        notify(NOTICES[type], true);
     }
     const reason = INCIDENTS[type];
     if (reason !== '') {
         takeShot('camera', reason, true);
         takeShot('screen', reason, true);
     }
+    flushSoon();
+}
+
+/**
+ * Sends what is waiting within a second, without waiting for the next sign of life.
+ */
+function flushSoon() {
     window.clearTimeout(flushTimer);
     flushTimer = window.setTimeout(() => doSync(true), 1000);
+}
+
+/**
+ * Tells the user, over the exam, what the supervision has just noticed.
+ *
+ * @param {string} kind Name of the notice
+ * @param {boolean} recorded Whether it has been recorded, or it is only a warning to correct it in time
+ */
+function notify(kind, recorded) {
+    if (!config.options.showwarnings || session.stage !== 'exam' || session.ended) {
+        return;
+    }
+    const now = Date.now();
+    if (!recorded && noticed[kind] && now - noticed[kind] < NOTICE_GAP) {
+        return;
+    }
+    noticed[kind] = now;
+    const text = root.querySelector('[data-notice="' + kind + '"]');
+    const box = region('notice');
+    if (!text || !box) {
+        return;
+    }
+    region('notice-text').textContent = text.textContent.trim();
+    show(region('notice-recorded'), recorded);
+    box.classList.toggle('pguard-notice-recorded', recorded);
+    show(box, true);
+    window.clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(() => show(box, false), recorded ? NOTICE_RECORDED : NOTICE_WARNS);
 }
 
 /**
@@ -232,7 +307,11 @@ async function upload(kind, reason, canvas, count, match) {
 }
 
 /**
- * Looks for faces in a camera picture and reports when the situation changes.
+ * Looks for faces in a camera picture, to store with it how many there are and whose face it looks like.
+ *
+ * A missing face and extra faces are not reported from here: the live watch follows them, because it looks many
+ * times a minute and can wait to be sure. What is reported from here is a face that looks like somebody else, and
+ * only when it does in several pictures in a row.
  *
  * @param {HTMLCanvasElement} canvas The picture
  * @returns {Promise<{count: number, match: number, flagged: boolean}>}
@@ -248,19 +327,21 @@ async function inspectFace(canvas) {
     if (found.descriptor && faces.identity) {
         result.match = Face.similarity(faces.identity, found.descriptor);
     }
-    let status = 'ok';
-    if (result.count === 0) {
-        status = 'face_missing';
-    } else if (result.count > 1) {
-        status = 'face_multiple';
-    } else if (result.match >= 0 && result.match < config.threshold) {
-        status = 'face_mismatch';
+    const differs = result.count === 1 && result.match >= 0 && result.match < config.threshold;
+    if (result.count === 1 && result.match >= 0) {
+        faces.differs = differs ? faces.differs + 1 : 0;
+        let status = faces.status;
+        if (!differs) {
+            status = 'ok';
+        } else if (faces.differs >= MISMATCH_SHOTS) {
+            status = 'face_mismatch';
+        }
+        if (status !== faces.status) {
+            faces.status = status;
+            report(status === 'ok' ? 'face_ok' : status, {faces: 1, match: result.match});
+        }
     }
-    if (result.count >= 0 && status !== faces.status) {
-        faces.status = status;
-        report(status === 'ok' ? 'face_ok' : status, {faces: result.count, match: result.match});
-    }
-    result.flagged = result.count >= 0 && status !== 'ok';
+    result.flagged = result.count >= 0 && (result.count !== 1 || differs);
     return result;
 }
 
@@ -295,7 +376,8 @@ async function takeShot(kind, reason, incident) {
             face = await inspectFace(canvas);
         }
         if (!state.full) {
-            await upload(kind, face.flagged ? 'face' : reason, canvas, face.count, face.match);
+            const why = face.flagged && !WATCH_REASONS.includes(reason) ? 'face' : reason;
+            await upload(kind, why, canvas, face.count, face.match);
         }
     } finally {
         state.busy = false;
@@ -319,7 +401,7 @@ function shotInterval(kind) {
 /**
  * Marks the state of one check and shows its message.
  *
- * @param {string} name camera, screen, screens or sidecam
+ * @param {string} name camera, screen, micro, screens or sidecam
  * @param {boolean} passed Whether the check is passed
  * @param {string} message Name of the message to show, or empty
  */
@@ -328,7 +410,7 @@ function setCheck(name, passed, message) {
     const row = root.querySelector('[data-check="' + name + '"]');
     if (row) {
         row.classList.toggle('pguard-check-ok', passed);
-        row.classList.toggle('pguard-check-bad', !passed && message !== '' && message !== 'waiting' && message !== 'loading');
+        row.classList.toggle('pguard-check-bad', !passed && !['', 'waiting', 'loading', 'speak'].includes(message));
         row.querySelectorAll('[data-msg]').forEach((element) => show(element, element.dataset.msg === message));
     }
     const ready = Object.keys(checks).every((key) => checks[key]);
@@ -437,7 +519,8 @@ function currentOverlay() {
     if (options.blockscreens && Lockdown.isExtended()) {
         return 'screens';
     }
-    if ((options.camera && !Media.isLive(streams.camera)) || (options.screen && !Media.isLive(streams.screen))) {
+    if ((options.camera && !Media.isLive(streams.camera)) || (options.screen && !Media.isLive(streams.screen))
+            || (options.micro && !Media.isLive(streams.micro))) {
         return 'capture';
     }
     if (options.lockdown && !Lockdown.isFullscreen()) {
@@ -475,6 +558,7 @@ function refresh() {
     region('frame').classList.toggle('pguard-frame-hidden', overlay !== '');
     setPill('camera', Media.isLive(streams.camera));
     setPill('screen', Media.isLive(streams.screen));
+    setPill('micro', Media.isLive(streams.micro));
     setPill('sidecam', session.sidecam);
     setPill('connection', !session.offline);
 }
@@ -524,16 +608,40 @@ async function openScreen() {
 }
 
 /**
- * Reacts when the camera or the screen sharing stops.
+ * Opens the microphone and starts measuring its level.
  *
- * @param {string} kind camera or screen
+ * @returns {Promise<boolean>} Whether it is being measured
+ */
+async function openMicrophone() {
+    let stream = null;
+    Lockdown.suspendFocus(true);
+    try {
+        stream = await Media.openMicrophone();
+    } catch (error) {
+        return false;
+    } finally {
+        Lockdown.suspendFocus(false);
+    }
+    if (!await Voice.start(stream)) {
+        Media.stop(stream);
+        return false;
+    }
+    streams.micro = stream;
+    Media.onEnded(stream, () => onStreamEnded('micro'));
+    return true;
+}
+
+/**
+ * Reacts when the camera, the microphone or the screen sharing stops.
+ *
+ * @param {string} kind camera, micro or screen
  */
 function onStreamEnded(kind) {
     if (session.ended) {
         return;
     }
     if (session.stage === 'exam') {
-        report(kind + '_stopped');
+        report((kind === 'micro' ? 'mic' : kind) + '_stopped');
         refresh();
     } else if (session.stage === 'checks') {
         setCheck(kind, false, 'denied');
@@ -555,12 +663,40 @@ async function onCamera() {
     show(preview, true);
     await Media.attach(preview, streams.camera);
     show(action('camera'), false);
-    if (config.options.facecheck || config.options.facematch) {
+    const options = config.options;
+    if (options.facecheck || options.facematch || options.gaze || options.objects) {
         setCheck('camera', false, 'loading');
-        await Face.load(config.faceurl, config.options.facematch);
+        await Face.load(config.faceurl, options.facematch, options.gaze || options.micro);
+        if (options.objects && !await Objects.load(config.objectsurl) && !session.objectsTold) {
+            // Without a graphics card the model would freeze the exam: the report says that it did not run.
+            session.objectsTold = true;
+            report('objects_off', {tag: 'nogpu'});
+        }
     }
     setCheck('camera', false, '');
     show(action('identity'), true);
+}
+
+/**
+ * Check of the microphone: opens it and waits until some sound arrives, which shows that it is not muted.
+ *
+ * @returns {Promise<void>}
+ */
+async function onMicro() {
+    if (!await openMicrophone()) {
+        setCheck('micro', false, 'denied');
+        return;
+    }
+    show(action('micro'), false);
+    show(region('micro-meter'), true);
+    setCheck('micro', false, 'speak');
+    window.clearInterval(meterTimer);
+    meterTimer = window.setInterval(() => {
+        region('micro-level').style.width = Voice.meter() + '%';
+        if (!checks.micro && Media.isLive(streams.micro) && Voice.read().sound >= 0.4) {
+            setCheck('micro', true, 'ok');
+        }
+    }, 500);
 }
 
 /**
@@ -586,6 +722,11 @@ async function onIdentity() {
             faces.identity = found.descriptor;
             match = Face.similarity(found.descriptor, await Face.describeUrl(config.profileurl));
         }
+    }
+    if (canvas && Objects.isReady()) {
+        // Only a piece of advice: something that looks like a phone now would bring notices during the exam.
+        const seen = await Objects.detect(canvas);
+        show(region('phone-warning'), Boolean(seen) && seen.phone >= PHONE_SCORE);
     }
     if (problem === '' && !await upload('identity', 'start', canvas, count, match)) {
         problem = 'upload';
@@ -632,7 +773,12 @@ async function onContinue() {
     }
     session.token = started.token;
     session.canary = started.canary;
+    session.canaryimage = started.canaryimage || '';
     session.clock = started.servertime - Math.round(Date.now() / 1000);
+    const graphics = Environment.graphics();
+    if (graphics.kind !== '') {
+        report('env_' + graphics.kind, {tag: graphics.tag});
+    }
     setStage('checks');
     prepareChecks(started);
     window.addEventListener('pagehide', onPageHide);
@@ -679,6 +825,9 @@ function prepareChecks(started) {
     }
     if (options.screen) {
         checks.screen = false;
+    }
+    if (options.micro) {
+        checks.micro = false;
     }
     if (options.sidecam) {
         const holder = region('sidecam-qr');
@@ -744,12 +893,36 @@ function beginExam() {
         session.beat = window.setInterval(() => doSync(true), config.heartbeat * 1000);
         timers.push(session.beat);
     }
+    window.clearInterval(meterTimer);
+    if ((options.camera && Face.isReady()) || options.micro) {
+        monitor = Monitor.start({
+            faces: Boolean(options.camera && (options.facecheck || options.facematch)),
+            gaze: Boolean(options.camera && options.gaze),
+            objects: Boolean(options.camera && options.objects),
+            voice: Boolean(options.micro),
+            frame: () => (Media.isLive(streams.camera) ? region('camera-live') : null),
+            typing: () => Date.now() - session.lastKey,
+            report: (type, data, duration) => {
+                report(type, data, duration);
+                flushSoon();
+            },
+            notify: notify,
+            shot: (reason) => takeShot('camera', reason, true),
+        });
+    }
     drawWatermark();
     Lockdown.start(options.lockdown, report, refresh);
     const frame = region('frame');
     frame.addEventListener('load', onFrameLoad);
     frame.src = config.starturl;
     refresh();
+}
+
+/**
+ * Notes that a key has just been pressed in the exam: the sound of the keyboard is not taken for a voice.
+ */
+function noteKey() {
+    session.lastKey = Date.now();
 }
 
 /**
@@ -853,8 +1026,10 @@ function showAttemptPage(win, doc, attempt) {
     session.failed = false;
     if (attempt) {
         const trap = session.canary ? config.traptext.replace('{CANARY}', session.canary) : '';
-        signals = Signals.attach(win, report, {trap: trap});
+        const picture = session.canaryimage ? config.traptext.replace('{CANARY}', session.canaryimage) : '';
+        signals = Signals.attach(win, report, {trap: trap, picture: picture});
     }
+    doc.addEventListener('keydown', noteKey, true);
     watchNested(doc);
     refresh();
 }
@@ -882,6 +1057,7 @@ function watchNested(doc) {
                 return;
             }
             nested.add(marker);
+            inner.addEventListener('keydown', noteKey, true);
             if (config.options.lockdown) {
                 Lockdown.attachDocument(inner);
             }
@@ -959,11 +1135,14 @@ function onRetry() {
 }
 
 /**
- * Button of the notice shown when camera or screen sharing stopped: opens again what is missing.
+ * Button of the notice shown when the camera, the microphone or screen sharing stopped: opens again what is missing.
  *
  * @returns {Promise<void>}
  */
 async function onRecapture() {
+    if (config.options.micro && !Media.isLive(streams.micro) && await openMicrophone()) {
+        report('mic_ok');
+    }
     if (config.options.camera && !Media.isLive(streams.camera) && await openCamera()) {
         await Media.attach(region('camera-live'), streams.camera);
         report('camera_ok');
@@ -991,12 +1170,18 @@ function stopCapturing() {
     timers.forEach((timer) => window.clearInterval(timer));
     timers = [];
     window.clearInterval(nestedTimer);
+    window.clearInterval(meterTimer);
     Lockdown.stop();
+    if (monitor) {
+        monitor.stop();
+    }
     if (signals) {
         signals.finish();
     }
+    Voice.stop();
     Media.stop(streams.camera);
     Media.stop(streams.screen);
+    Media.stop(streams.micro);
 }
 
 /**
@@ -1046,6 +1231,7 @@ function onClick(event) {
         'continue': onContinue,
         'camera': onCamera,
         'identity': onIdentity,
+        'micro': onMicro,
         'screen': onScreen,
         'start': onStart,
         'fullscreen': onFullscreen,

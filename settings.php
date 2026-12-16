@@ -69,4 +69,51 @@ if ($ADMIN->fulltree) {
         0
     ));
     $addnumber('matchthreshold');
+
+    // Review with AI: off until the site switches it on, because it sends evidence to an external service.
+    $settings->add(new admin_setting_heading(
+        $component . '/aiheading',
+        get_string('settings_aiheading', $component),
+        get_string('settings_aiheading_desc', $component)
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        $component . '/aienabled',
+        get_string('settings_aienabled', $component),
+        get_string('settings_aienabled_desc', $component),
+        0
+    ));
+    $settings->add(new admin_setting_configselect(
+        $component . '/aiprovider',
+        get_string('settings_aiprovider', $component),
+        get_string('settings_aiprovider_desc', $component),
+        'anthropic',
+        [
+            'anthropic' => get_string('settings_aiprovider_anthropic', $component),
+            'openai' => get_string('settings_aiprovider_openai', $component),
+        ]
+    ));
+    $settings->add(new admin_setting_configpasswordunmask(
+        $component . '/aiapikey',
+        get_string('settings_aiapikey', $component),
+        get_string('settings_aiapikey_desc', $component),
+        ''
+    ));
+    $settings->add(new admin_setting_configtext(
+        $component . '/aimodel',
+        get_string('settings_aimodel', $component),
+        get_string('settings_aimodel_desc', $component),
+        config::AI_DEFAULT_MODEL,
+        PARAM_TEXT,
+        40
+    ));
+    $settings->add(new admin_setting_configtext(
+        $component . '/aiendpoint',
+        get_string('settings_aiendpoint', $component),
+        get_string('settings_aiendpoint_desc', $component),
+        config::AI_DEFAULT_ENDPOINT,
+        PARAM_URL,
+        60
+    ));
+    $addnumber('aiimages');
+    $addnumber('aimaxperrun');
 }

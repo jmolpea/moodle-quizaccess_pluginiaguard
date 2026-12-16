@@ -17,6 +17,7 @@
 use quizaccess_pluginiaguard\local\capture_store;
 use quizaccess_pluginiaguard\local\config;
 use quizaccess_pluginiaguard\local\event_logger;
+use quizaccess_pluginiaguard\local\reviewer;
 use quizaccess_pluginiaguard\local\scorer;
 use quizaccess_pluginiaguard\local\session_manager;
 
@@ -85,6 +86,7 @@ class quizaccess_pluginiaguard_generator extends component_generator_base {
         $session->tokenhash = session_manager::hash($token);
         $session->sidehash = isset($record['sidetoken']) ? session_manager::hash($record['sidetoken']) : null;
         $session->canary = $record['canary'] ?? null;
+        $session->canaryimage = $record['canaryimage'] ?? null;
         $session->state = (int) $state;
         $session->preview = 0;
         $session->browser = $record['browser'] ?? 'Chrome test';
@@ -105,6 +107,26 @@ class quizaccess_pluginiaguard_generator extends component_generator_base {
         }
         $session->token = $token;
         return $session;
+    }
+
+    /**
+     * Stores the review with AI of a session.
+     *
+     * @param stdClass $session The session
+     * @param array $extra Fields that differ from a review that is waiting
+     * @return stdClass The review
+     */
+    public function create_review(stdClass $session, array $extra = []): stdClass {
+        global $DB;
+        $review = (object) ($extra + [
+            'sessionid' => $session->id,
+            'status' => reviewer::PENDING,
+            'lang' => 'en',
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+        $review->id = $DB->insert_record(config::TABLE_REVIEWS, $review);
+        return $review;
     }
 
     /**

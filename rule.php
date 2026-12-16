@@ -239,7 +239,9 @@ class quizaccess_pluginiaguard extends access_rule_base {
             $mform->setDefault($prefix . $name, $defaults[$name] ?? 0);
             $mform->hideIf($prefix . $name, $prefix . 'enabled', 'eq', 0);
         }
-        $mform->disabledIf($prefix . 'facecheck', $prefix . 'camera');
+        foreach (['facecheck', 'gaze', 'objects'] as $name) {
+            $mform->disabledIf($prefix . $name, $prefix . 'camera');
+        }
         if (config::facematch_allowed()) {
             $mform->disabledIf($prefix . 'facematch', $prefix . 'camera');
         }
@@ -249,6 +251,20 @@ class quizaccess_pluginiaguard extends access_rule_base {
         $mform->addHelpButton($prefix . 'maxviolations', 'setting_maxviolations', $component);
         $mform->setDefault($prefix . 'maxviolations', 0);
         $mform->hideIf($prefix . 'maxviolations', $prefix . 'enabled', 'eq', 0);
+
+        // The review with AI appears only when the site has switched it on and given what the service needs.
+        if (config::ai_ready()) {
+            $mform->addElement('select', $prefix . 'aireview', get_string('setting_aireview', $component), [
+                config::AI_OFF => get_string('setting_aireview_off', $component),
+                config::AI_MANUAL => get_string('setting_aireview_manual', $component),
+                config::AI_DAILY_ALERTS => get_string('setting_aireview_alerts', $component),
+                config::AI_DAILY_ALL => get_string('setting_aireview_all', $component),
+            ]);
+            $mform->setType($prefix . 'aireview', PARAM_INT);
+            $mform->addHelpButton($prefix . 'aireview', 'setting_aireview', $component);
+            $mform->setDefault($prefix . 'aireview', config::AI_OFF);
+            $mform->hideIf($prefix . 'aireview', $prefix . 'enabled', 'eq', 0);
+        }
     }
 
     /**
@@ -293,6 +309,10 @@ class quizaccess_pluginiaguard extends access_rule_base {
             $record->facematch = 0;
         }
         $record->maxviolations = max(0, min(9999, (int) ($quiz->pluginiaguard_maxviolations ?? 0)));
+        if (config::ai_ready()) {
+            $mode = (int) ($quiz->pluginiaguard_aireview ?? config::AI_OFF);
+            $record->aireview = max(config::AI_OFF, min(config::AI_DAILY_ALL, $mode));
+        }
         $record->timemodified = time();
         if ($existing) {
             $DB->update_record(config::TABLE_SETTINGS, $record);
@@ -320,7 +340,11 @@ class quizaccess_pluginiaguard extends access_rule_base {
      * @return array [fields, joins, params]
      */
     public static function get_settings_sql($quizid) {
-        $fields = ['pguard.enabled AS pluginiaguard_enabled', 'pguard.maxviolations AS pluginiaguard_maxviolations'];
+        $fields = [
+            'pguard.enabled AS pluginiaguard_enabled',
+            'pguard.maxviolations AS pluginiaguard_maxviolations',
+            'pguard.aireview AS pluginiaguard_aireview',
+        ];
         foreach (config::OPTIONS as $name) {
             $fields[] = "pguard.$name AS pluginiaguard_$name";
         }

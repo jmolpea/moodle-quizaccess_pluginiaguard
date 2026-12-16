@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'quizaccess_pluginiaguard';
-$plugin->version   = 2026121601;
+$plugin->version   = 2026121700;
 $plugin->requires  = 2024100700;        // Moodle 4.5.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.9.0-beta';
+$plugin->release   = '0.10.0-beta';

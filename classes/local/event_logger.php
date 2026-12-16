@@ -52,6 +52,8 @@ class event_logger {
         'copy' => self::WARNING,
         'cut' => self::WARNING,
         'devtools' => self::WARNING,
+        'env_software' => self::INFO,
+        'env_virtual' => self::WARNING,
         'extension' => self::WARNING,
         'face_mismatch' => self::WARNING,
         'face_missing' => self::WARNING,
@@ -61,12 +63,18 @@ class event_logger {
         'focus_lost' => self::VIOLATION,
         'fullscreen_enter' => self::INFO,
         'fullscreen_exit' => self::VIOLATION,
+        'gaze_away' => self::WARNING,
+        'mic_ok' => self::INFO,
+        'mic_stopped' => self::VIOLATION,
         'navigation_away' => self::WARNING,
+        'objects_off' => self::INFO,
         'offline' => self::WARNING,
         'online' => self::INFO,
         'page_summary' => self::INFO,
         'page_view' => self::INFO,
         'paste' => self::WARNING,
+        'person_extra' => self::WARNING,
+        'phone_seen' => self::WARNING,
         'print' => self::WARNING,
         'screen_extended' => self::VIOLATION,
         'screen_ok' => self::INFO,
@@ -76,6 +84,7 @@ class event_logger {
         'sidecam_ok' => self::INFO,
         'silent_change' => self::WARNING,
         'synthetic_input' => self::WARNING,
+        'voice' => self::WARNING,
         'webdriver' => self::VIOLATION,
     ];
 
@@ -91,8 +100,8 @@ class event_logger {
 
     /** @var string[] Keys accepted in the extra data of an event. */
     public const PAYLOAD_KEYS = [
-        'answered', 'clicks', 'count', 'faces', 'keys', 'len', 'match', 'mean', 'moves', 'ms', 'page', 'pasted',
-        'questions', 'sd', 'silent', 'synthetic', 'tag',
+        'answered', 'clicks', 'count', 'faces', 'keys', 'len', 'level', 'match', 'mean', 'mouth', 'moves', 'ms', 'page',
+        'pasted', 'questions', 'score', 'sd', 'silent', 'synthetic', 'tag',
     ];
 
     /** @var int Largest number of events accepted in one call. */

@@ -70,6 +70,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             $session = $generator->create_session(['quizid' => $quizid, 'userid' => $userid, 'state' => 'ended']);
             $generator->create_event($session, 'focus_lost', event_logger::VIOLATION);
             $generator->create_shot($session, 'camera', 1);
+            $generator->create_review($session, ['status' => 1, 'verdict' => 'review', 'summary' => 'Opinion ' . $name]);
             $this->sessions[$name] = $session;
         }
     }
@@ -91,7 +92,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $collection = provider::get_metadata(new collection(config::COMPONENT));
         $names = array_map(static fn($item) => $item->get_name(), $collection->get_collection());
         $this->assertEqualsCanonicalizing(
-            [config::TABLE_SESSIONS, config::TABLE_EVENTS, config::TABLE_SHOTS, 'core_files'],
+            [config::TABLE_SESSIONS, config::TABLE_EVENTS, config::TABLE_SHOTS, config::TABLE_REVIEWS, 'core_files', 'aiservice'],
             $names
         );
     }
@@ -134,6 +135,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame('focus_lost', $data->events[0]->eventtype);
         $this->assertCount(1, $data->pictures);
         $this->assertNotEmpty($writer->get_files($subcontext));
+        $this->assertSame('review', $data->aireview->verdict);
+        $this->assertSame('Opinion first', $data->aireview->summary);
 
         $foreign = [
             get_string('pluginname', config::COMPONENT),
@@ -153,6 +156,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertFalse($DB->record_exists(config::TABLE_SESSIONS, ['id' => $this->sessions['first']->id]));
         $this->assertFalse($DB->record_exists(config::TABLE_EVENTS, ['sessionid' => $this->sessions['first']->id]));
         $this->assertFalse($DB->record_exists(config::TABLE_SHOTS, ['sessionid' => $this->sessions['first']->id]));
+        $this->assertFalse($DB->record_exists(config::TABLE_REVIEWS, ['sessionid' => $this->sessions['first']->id]));
+        $this->assertTrue($DB->record_exists(config::TABLE_REVIEWS, ['sessionid' => $this->sessions['second']->id]));
         $this->assertTrue($DB->record_exists(config::TABLE_SESSIONS, ['id' => $this->sessions['second']->id]));
         $this->assertTrue($DB->record_exists(config::TABLE_SESSIONS, ['id' => $this->sessions['firstother']->id]));
         $this->assertSame(1, $this->files_in($this->context));

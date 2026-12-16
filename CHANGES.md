@@ -1,5 +1,37 @@
 # Changes
 
+## 0.10.0-beta (2026121700)
+
+- **Rules before the exam.** The page that the student must accept now says, for that quiz, how the exam is
+  supervised, what to do, what not to do and what happens when a rule is broken, step by step, including
+  when the exam is locked.
+- **Notices during the exam.** A notice on the exam tells the student what has just been noticed (the face
+  is not seen, looking away, a phone in sight, a voice, leaving the window...) so that it can be put right;
+  a second one says when it has been recorded.
+- **Live watch of the camera**, on the student's own device and off in every quiz until chosen: direction
+  of the head, a mobile phone or a second person in the picture (new bundled model, COCO-SSD lite MobileNet
+  v2, Apache 2.0). The face check now runs continuously instead of on each stored picture.
+- **Listening for voices.** The microphone measures, on the student's device, whether somebody speaks.
+  Nothing is recorded or sent and no words are recognised.
+- **False alarms.** Every new detection first warns the student, is recorded only if it goes on or comes
+  back, then stays quiet for a while, and is a warning: it never counts towards the lock. A face that does
+  not match the identity photo needs two pictures in a row.
+- **Slow computers.** Where the browser has no graphics acceleration, the search for a phone or a second
+  person is switched off for that session and the report says so, and the watch of the face spaces its looks
+  so that the exam does not stutter.
+- The timeline of a session shows the data of the new events in words (faces counted, loudness of the
+  voice, whether the mouth moved, certainty of a phone).
+- **Signs of automation and AI:** typing with a machine-like rhythm, a second trap word drawn as a faint
+  picture for assistants that look at the screen, and the graphics card of a virtual machine or a remote
+  session (a hint only).
+- **Review with AI (optional, off by default).** An AI service that the site configures (Anthropic, or any
+  service compatible with the OpenAI API, including one on the site's own servers) gives an opinion on
+  whether the alerts of a session look real or false alarms. Each quiz chooses: on demand for the sessions
+  the teacher picks, every day for the sessions with alerts, or every day for all. It is advisory: it never
+  changes a grade or the state of an exam. This is the only function that sends data out of the site.
+- New capability `quizaccess/pluginiaguard:aireview`, a table for the opinions (covered by the Privacy API,
+  backup and restore) and a daily task.
+
 ## 0.9.0-beta (2026121601)
 
 First version.

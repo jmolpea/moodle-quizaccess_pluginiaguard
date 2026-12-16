@@ -80,7 +80,20 @@ class provider implements
             'faces' => 'privacy:metadata:shot:faces',
             'matchscore' => 'privacy:metadata:shot:matchscore',
         ], 'privacy:metadata:shot');
+        $collection->add_database_table(config::TABLE_REVIEWS, [
+            'verdict' => 'privacy:metadata:rev:verdict',
+            'confidence' => 'privacy:metadata:rev:confidence',
+            'summary' => 'privacy:metadata:rev:summary',
+            'findings' => 'privacy:metadata:rev:findings',
+            'model' => 'privacy:metadata:rev:model',
+            'timemodified' => 'privacy:metadata:rev:timemodified',
+        ], 'privacy:metadata:rev');
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:files');
+        // Only when the site switches on the review with AI and a teacher, or the daily task, sends a session.
+        $collection->add_external_location_link('aiservice', [
+            'events' => 'privacy:metadata:aiservice:events',
+            'pictures' => 'privacy:metadata:aiservice:pictures',
+        ], 'privacy:metadata:aiservice');
         return $collection;
     }
 
@@ -165,6 +178,7 @@ class provider implements
                         $shot->id
                     );
                 }
+                $review = $DB->get_record(config::TABLE_REVIEWS, ['sessionid' => $session->id]);
                 writer::with_context($context)->export_data($subcontext, (object) [
                     'attemptid' => $session->attemptid,
                     'browser' => $session->browser,
@@ -177,6 +191,14 @@ class provider implements
                     'stats' => $session->stats,
                     'events' => $events,
                     'pictures' => $shots,
+                    'aireview' => !$review ? null : (object) [
+                        'verdict' => $review->verdict,
+                        'confidence' => $review->confidence,
+                        'summary' => $review->summary,
+                        'findings' => $review->findings,
+                        'model' => $review->model,
+                        'timemodified' => transform::datetime($review->timemodified),
+                    ],
                 ]);
             }
         }

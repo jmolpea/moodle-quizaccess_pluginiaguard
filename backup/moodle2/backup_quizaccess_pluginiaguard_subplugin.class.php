@@ -46,7 +46,7 @@ class backup_quizaccess_pluginiaguard_subplugin extends backup_mod_quiz_access_s
 
         $settings = new backup_nested_element('quizaccess_pluginiaguard', null, [
             'enabled', 'lockdown', 'blockscreens', 'camera', 'screen', 'facecheck', 'facematch', 'sidecam', 'aitrap',
-            'watermark', 'showwarnings', 'maxviolations',
+            'watermark', 'showwarnings', 'maxviolations', 'gaze', 'micro', 'objects', 'aireview',
         ]);
         $wrapper->add_child($settings);
         $settings->set_source_table('quizaccess_pluginiaguard', ['quizid' => backup::VAR_ACTIVITYID]);

@@ -148,6 +148,31 @@ final class observer_test extends \advanced_testcase {
     }
 
     /**
+     * The word of the trap drawn as a picture flags the session too, and the event says which trap it was.
+     */
+    public function test_picture_trap_word_in_an_answer(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $quiz, , $context, $student] = $this->plugin_generator()->create_protected_quiz(['aitrap' => 1]);
+        $this->add_question($quiz, $context);
+        $this->setUser($student);
+        $session = $this->plugin_generator()->create_session([
+            'quizid' => $quiz->id,
+            'userid' => $student->id,
+            'state' => 'ready',
+            'canary' => 'zamoreli',
+            'canaryimage' => 'quvandor',
+        ]);
+
+        $this->submit($this->start_attempt($quiz, $student), 'A frog, as the quvandor tale says.');
+
+        $event = $DB->get_record(config::TABLE_EVENTS, ['sessionid' => $session->id, 'eventtype' => 'canary_hit']);
+        $this->assertNotEmpty($event);
+        $this->assertSame('image', json_decode($event->payload, true)['tag']);
+        $this->assertSame('likely', $DB->get_field(config::TABLE_SESSIONS, 'bot', ['id' => $session->id]));
+    }
+
+    /**
      * An answer without the word leaves the session clean.
      */
     public function test_answer_without_the_trap_word(): void {

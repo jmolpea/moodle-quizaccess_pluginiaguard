@@ -132,6 +132,7 @@ class session_manager {
         $record->tokenhash = self::hash($token);
         $record->sidehash = null;
         $record->canary = null;
+        $record->canaryimage = null;
         $record->state = self::SETUP;
         $record->preview = $preview ? 1 : 0;
         $record->browser = \core_text::substr($browser, 0, 100);
@@ -145,6 +146,9 @@ class session_manager {
         }
         if (!empty($options['aitrap'])) {
             $record->canary = self::make_canary();
+            do {
+                $record->canaryimage = self::make_canary();
+            } while ($record->canaryimage === $record->canary);
         }
         $record->id = $DB->insert_record(config::TABLE_SESSIONS, $record);
 
@@ -524,7 +528,7 @@ class session_manager {
     }
 
     /**
-     * Deletes sessions with their events, pictures and files.
+     * Deletes sessions with their events, pictures, files and review.
      *
      * @param \stdClass[] $sessions Session records (id and contextid are enough)
      * @return int Number of sessions deleted
@@ -543,6 +547,7 @@ class session_manager {
             );
             $DB->delete_records(config::TABLE_SHOTS, ['sessionid' => $session->id]);
             $DB->delete_records(config::TABLE_EVENTS, ['sessionid' => $session->id]);
+            $DB->delete_records(config::TABLE_REVIEWS, ['sessionid' => $session->id]);
             $DB->delete_records(config::TABLE_SESSIONS, ['id' => $session->id]);
             $count++;
         }

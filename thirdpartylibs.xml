@@ -11,4 +11,16 @@
       <copyright>Vladimir Mandic</copyright>
     </copyrights>
   </library>
+  <library>
+    <location>thirdparty/cocossd</location>
+    <name>COCO-SSD lite MobileNet v2 model</name>
+    <description>Object detection model of TensorFlow.js models, used in the browser to look for a phone or a second person. Weights stored as 16-bit floats.</description>
+    <version>2.2.2</version>
+    <license>Apache</license>
+    <licenseversion>2.0</licenseversion>
+    <repository>https://github.com/tensorflow/tfjs-models</repository>
+    <copyrights>
+      <copyright>Google LLC</copyright>
+    </copyrights>
+  </library>
 </libraries>

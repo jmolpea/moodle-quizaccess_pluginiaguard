@@ -23,6 +23,8 @@ deterrence and evidence.
 | Teacher pages | `report.php`, `session.php`, `live.php`, `action.php` | Report, evidence, live panel, unlock and delete. |
 | Second camera | `sidecam.php`, `amd/src/sidecam.js` | Page opened on the student's phone. |
 | Observers | `classes/observer.php` | Bind the session to the attempt; end or delete it with the attempt; look for the trap word. |
+| Live watch | `amd/src/monitor.js`, `face.js`, `objects.js`, `voice.js`, `environment.js` | Watches the camera and the microphone on the student's device and decides what deserves a notice and what a record. |
+| Review with AI | `classes/local/reviewer.php`, `classes/local/ai/`, `review.php`, `classes/task/process_reviews.php`, `classes/task/ai_review.php` | Queue of sessions, evidence sent, request to the service, opinion stored. Optional. |
 | Task | `classes/task/cleanup.php` | Closes dead sessions, deletes the pictures after their own period (the record of each stays, with a size of zero) and the sessions after the retention period. |
 
 ## Life of a session
@@ -66,6 +68,42 @@ can attach its listeners to each attempt page as it loads.
 with a script tag inside a hidden same-origin helper frame, where there is no loader. Models are read from
 the plugin folder. Nothing is downloaded from other sites.
 
+## Live watch
+
+Every detector of `monitor.js` follows the same steps, so that one slip does not become an alert: a notice
+to the student when something lasts a little; a record (with a camera picture) only if it goes on or
+repeats; then a quiet period that starts at two minutes and doubles up to ten. Everything it records is a
+warning, never a violation.
+
+| Detector | Looks | Notice | Record |
+|---|---|---|---|
+| No face | every 2.5 s | 3 looks (about 8 s) | `face_missing` at 8 looks (about 20 s) |
+| Several faces | every 2.5 s | 2 looks | `face_multiple` at 3 looks |
+| Head turned | every 2.5 s, against the student's own usual position (median of the last 120 looks) | 2 looks in a row | `gaze_away` at 4 episodes in 5 minutes, or 8 looks in a row |
+| Phone | every 5 s or more, score 0.5 or higher | 2 sightings in 30 s | `phone_seen` at 4 in 2 minutes |
+| Second person | same look, score 0.6 or higher | 2 looks in a row | `person_extra` at 3 |
+| Voice | every second: speech band 10 dB over the room and a pitch of 80 to 400 Hz, in seconds without key presses | 4 s | `voice` at 10 s, or 3 episodes in 5 minutes |
+
+A look that finds no face is repeated with the settings of the identity photo, and with a larger picture where
+the browser has graphics acceleration, before it counts. Where a look is slow (no graphics acceleration: about
+two to four seconds in tests), the next one waits ten times as long as the look took, so the watch gets slower instead
+of making the exam stutter, and the mouth is not watched. For the missing face, time counts as well as looks
+(7 s in two looks for the notice, 20 s in three for the record), so that a slow computer still notices an empty chair.
+
+The object model runs with the TensorFlow.js that the face library already carries, inside the same helper
+frame. It is not started without WebGL, and it stops itself after three looks slower than 1.5 s; both cases
+are recorded as `objects_off`. The voice detector keeps no sound: it reads the level and the pitch of
+100 ms frames and forgets them.
+
+## Review with AI
+
+`reviewer::queue()` stores one pending row per session in `quizaccess_pluginiaguard_rev` and an ad hoc
+task sends them. The daily task queues the sessions ended in the last three days in the quizzes that chose
+a daily mode. `reviewer::evidence()` builds what is sent: events and counts, never names or ids; pictures
+are chosen by `choose_shots()` (the identity photo, then the flagged ones, then the rest, each group spread over the session). The answer is
+checked against a closed list of verdicts and assessments and its text is stored as plain text. A failure
+stores a short reason, never the key. The opinion is shown; nothing in the plugin acts on it.
+
 ## Differences between Moodle versions
 
 None in the plugin code. `mod_quiz\local\access_rule_base` is the same from 4.5 to 5.3. The tests submit an
@@ -84,3 +122,6 @@ attempt with `process_submit()` where it exists (5.x) and with `process_finish()
 | Pictures of each kind per session | site setting, 150 by default |
 | Second camera | the phone sends every camera interval; the server keeps one picture per stretched interval and none past the limit, and still counts the phone as present |
 | Sessions in the live panel | 300 |
+| Pictures sent to the AI service per session | site setting, 6 by default (0 to 20) |
+| Sessions reviewed with AI in one run | site setting, 200 by default; a run stops after 15 minutes |
+| Events sent to the AI service per session | 200 |

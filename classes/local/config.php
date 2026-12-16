@@ -52,9 +52,33 @@ class config {
 
     /** @var string[] Yes/no options of a quiz, as named in its table and (with the plugin prefix) in the quiz form. */
     public const OPTIONS = [
-        'lockdown', 'blockscreens', 'camera', 'screen', 'facecheck', 'facematch', 'sidecam', 'aitrap', 'watermark',
-        'showwarnings',
+        'lockdown', 'blockscreens', 'camera', 'screen', 'facecheck', 'facematch', 'gaze', 'objects', 'micro', 'sidecam',
+        'aitrap', 'watermark', 'showwarnings',
     ];
+
+    /** @var string Table with the reviews made by the AI service. */
+    public const TABLE_REVIEWS = 'quizaccess_pluginiaguard_rev';
+
+    /** @var int Review with AI: never. */
+    public const AI_OFF = 0;
+
+    /** @var int Review with AI: only the sessions that a teacher chooses. */
+    public const AI_MANUAL = 1;
+
+    /** @var int Review with AI: once a day, the sessions that have alerts. */
+    public const AI_DAILY_ALERTS = 2;
+
+    /** @var int Review with AI: once a day, every session. */
+    public const AI_DAILY_ALL = 3;
+
+    /** @var string[] AI services that the site can use. */
+    public const AI_PROVIDERS = ['anthropic', 'openai'];
+
+    /** @var string Model used when the site does not name one. */
+    public const AI_DEFAULT_MODEL = 'claude-opus-5-5';
+
+    /** @var string Address used for services that follow the OpenAI format when the site does not give one. */
+    public const AI_DEFAULT_ENDPOINT = 'https://api.openai.com/v1';
 
     /** @var int Seconds between two signs of life sent by the browser. */
     public const HEARTBEAT = 15;
@@ -74,6 +98,8 @@ class config {
         'retentiondays' => [90, 0, 3650],
         'pictureretentiondays' => [7, 0, 3650],
         'matchthreshold' => [50, 20, 90],
+        'aiimages' => [6, 0, 20],
+        'aimaxperrun' => [200, 1, 5000],
     ];
 
     /**
@@ -164,6 +190,79 @@ class config {
     }
 
     /**
+     * Whether the site has switched on the review with AI and given what the service needs.
+     *
+     * @return bool
+     */
+    public static function ai_ready(): bool {
+        if (empty(get_config(self::COMPONENT, 'aienabled'))) {
+            return false;
+        }
+        if (self::ai_provider() === 'anthropic') {
+            return self::ai_key() !== '';
+        }
+        // A service of the institution itself may need no key, but it needs a model.
+        return trim((string) get_config(self::COMPONENT, 'aimodel')) !== '';
+    }
+
+    /**
+     * The AI service chosen by the site.
+     *
+     * @return string One of {@see self::AI_PROVIDERS}
+     */
+    public static function ai_provider(): string {
+        $provider = (string) get_config(self::COMPONENT, 'aiprovider');
+        return in_array($provider, self::AI_PROVIDERS, true) ? $provider : 'anthropic';
+    }
+
+    /**
+     * Key of the AI service.
+     *
+     * @return string
+     */
+    public static function ai_key(): string {
+        return trim((string) get_config(self::COMPONENT, 'aiapikey'));
+    }
+
+    /**
+     * Model of the AI service.
+     *
+     * @return string
+     */
+    public static function ai_model(): string {
+        $model = trim((string) get_config(self::COMPONENT, 'aimodel'));
+        return $model === '' ? self::AI_DEFAULT_MODEL : \core_text::substr($model, 0, 100);
+    }
+
+    /**
+     * Address of the service, for those that follow the OpenAI format. Without the final slash.
+     *
+     * @return string
+     */
+    public static function ai_endpoint(): string {
+        $endpoint = trim((string) get_config(self::COMPONENT, 'aiendpoint'));
+        return rtrim($endpoint === '' ? self::AI_DEFAULT_ENDPOINT : $endpoint, '/');
+    }
+
+    /**
+     * Largest number of pictures sent to the AI service with one session. Zero: only the list of events.
+     *
+     * @return int
+     */
+    public static function ai_images(): int {
+        return self::bounded('aiimages');
+    }
+
+    /**
+     * Largest number of sessions reviewed in one run of the task.
+     *
+     * @return int
+     */
+    public static function ai_max_per_run(): int {
+        return self::bounded('aimaxperrun');
+    }
+
+    /**
      * Seconds between two stored pictures of the second camera, stretched in long exams so that they last to the end.
      *
      * @param int $timelimit Time limit of the quiz in seconds, or 0 when it has none
@@ -190,7 +289,11 @@ class config {
         }
         $options['facecheck'] = $options['facecheck'] && $options['camera'];
         $options['facematch'] = $options['facematch'] && $options['camera'] && self::facematch_allowed();
+        $options['gaze'] = $options['gaze'] && $options['camera'];
+        $options['objects'] = $options['objects'] && $options['camera'];
         $options['maxviolations'] = $options['enabled'] ? max(0, (int) ($record->maxviolations ?? 0)) : 0;
+        $mode = $options['enabled'] ? (int) ($record->aireview ?? 0) : 0;
+        $options['aireview'] = self::ai_ready() ? max(self::AI_OFF, min(self::AI_DAILY_ALL, $mode)) : self::AI_OFF;
         return $options;
     }
 
@@ -204,6 +307,7 @@ class config {
         $record = new \stdClass();
         $record->enabled = $quiz->pluginiaguard_enabled ?? 0;
         $record->maxviolations = $quiz->pluginiaguard_maxviolations ?? 0;
+        $record->aireview = $quiz->pluginiaguard_aireview ?? 0;
         foreach (self::OPTIONS as $name) {
             $record->{$name} = $quiz->{'pluginiaguard_' . $name} ?? 0;
         }

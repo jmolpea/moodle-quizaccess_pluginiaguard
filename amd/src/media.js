@@ -56,6 +56,20 @@ export function openCamera(facing) {
 }
 
 /**
+ * Opens the microphone. The sound is only measured in the browser: it is neither recorded nor sent.
+ *
+ * The filters of the browser are switched off because they change the level that is measured.
+ *
+ * @returns {Promise<MediaStream>}
+ */
+export function openMicrophone() {
+    return navigator.mediaDevices.getUserMedia({
+        audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false},
+        video: false,
+    });
+}
+
+/**
  * Asks the user to share the screen.
  *
  * @returns {Promise<MediaStream>}
@@ -82,7 +96,7 @@ export function surfaceOf(stream) {
 }
 
 /**
- * Whether a stream is still delivering video.
+ * Whether a stream is still delivering video or sound.
  *
  * @param {MediaStream|null} stream The stream
  * @returns {boolean}
@@ -91,18 +105,18 @@ export function isLive(stream) {
     if (!stream) {
         return false;
     }
-    const track = stream.getVideoTracks()[0];
+    const track = stream.getTracks()[0];
     return Boolean(track) && track.readyState === 'live';
 }
 
 /**
- * Runs a function when a stream stops (the user stops sharing, unplugs the camera or revokes the permission).
+ * Runs a function when a stream stops (the user stops sharing, unplugs the device or revokes the permission).
  *
  * @param {MediaStream} stream The stream
  * @param {Function} callback Function to run
  */
 export function onEnded(stream, callback) {
-    stream.getVideoTracks().forEach((track) => track.addEventListener('ended', callback));
+    stream.getTracks().forEach((track) => track.addEventListener('ended', callback));
 }
 
 /**

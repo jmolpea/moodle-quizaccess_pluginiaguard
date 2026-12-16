@@ -26,6 +26,7 @@ namespace quizaccess_pluginiaguard\table;
 
 use quizaccess_pluginiaguard\local\access;
 use quizaccess_pluginiaguard\local\config;
+use quizaccess_pluginiaguard\local\reviewer;
 use quizaccess_pluginiaguard\local\session_manager;
 
 defined('MOODLE_INTERNAL') || die();
@@ -51,11 +52,28 @@ class sessions_table extends \table_sql {
         session_manager::LOCKED => 'state_locked',
     ];
 
+    /** @var string[] Style of each opinion of the AI service. */
+    public const VERDICT_CLASSES = [
+        'clean' => 'pguard-high',
+        'review' => 'pguard-moderate',
+        'serious' => 'pguard-low',
+        'inconclusive' => 'pguard-info',
+    ];
+
     /** @var \context_module Context of the quiz. */
     protected $context;
 
     /** @var \stdClass|\cm_info Course module of the quiz. */
     protected $cm;
+
+    /** @var string Id of the form that sends the chosen sessions to the review with AI. */
+    public const REVIEW_FORM = 'pguard-review-form';
+
+    /** @var bool Whether the quiz uses the review with AI, so that its opinion is shown. */
+    protected $showreview = false;
+
+    /** @var bool Whether the user can choose sessions for the review with AI. */
+    protected $canreview = false;
 
     /**
      * Constructor.
@@ -71,6 +89,18 @@ class sessions_table extends \table_sql {
         $this->context = $context;
         $this->useridfield = 'userid';
         $this->define_baseurl($baseurl);
+        $options = config::options_for_quiz((int) $cm->instance);
+        $this->showreview = $options['aireview'] !== config::AI_OFF;
+        $this->canreview = $this->showreview && has_capability('quizaccess/pluginiaguard:aireview', $context);
+    }
+
+    /**
+     * Whether the table lets the user choose sessions for the review with AI.
+     *
+     * @return bool
+     */
+    public function can_review(): bool {
+        return $this->canreview && !$this->is_downloading();
     }
 
     /**
@@ -82,7 +112,14 @@ class sessions_table extends \table_sql {
         global $DB;
         $component = config::COMPONENT;
 
-        $columns = [
+        $columns = [];
+        if ($this->can_review()) {
+            $columns['select'] = \html_writer::checkbox('', 1, false, '', [
+                'data-action' => 'pguard-select-all',
+                'aria-label' => get_string('selectall'),
+            ]);
+        }
+        $columns += [
             'fullname' => get_string('fullnameuser'),
             'timecreated' => get_string('col_started', $component),
             'duration' => get_string('col_duration', $component),
@@ -92,6 +129,9 @@ class sessions_table extends \table_sql {
             'confidence' => get_string('col_confidence', $component),
             'bot' => get_string('col_bot', $component),
         ];
+        if ($this->showreview) {
+            $columns['aiverdict'] = get_string('col_ai', $component);
+        }
         if (!$this->is_downloading()) {
             $columns['actions'] = get_string('actions');
         }
@@ -100,16 +140,20 @@ class sessions_table extends \table_sql {
         $this->sortable(true, 'timecreated', SORT_DESC);
         $this->no_sorting('duration');
         $this->no_sorting('actions');
+        $this->no_sorting('select');
+        $this->no_sorting('aiverdict');
         $this->collapsible(false);
 
         [$usersql, $params] = access::visible_users_sql($this->cm, $this->context, 's.userid');
         $params['quizid'] = $this->cm->instance;
         $namefields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
         $fields = "s.id, s.userid, s.attemptid, s.state, s.timecreated, s.timestarted, s.timelastbeat, s.timeended,
-                   s.violations, s.score, s.confidence, s.bot, s.preview, $namefields";
+                   s.violations, s.score, s.confidence, s.bot, s.preview, $namefields,
+                   r.status AS aistatus, r.verdict AS aiverdict, r.confidence AS aiconfidence";
         $from = '{' . config::TABLE_SESSIONS . '} s JOIN {user} u ON u.id = s.userid';
         $where = "s.quizid = :quizid $usersql";
-        $this->set_sql($fields, $from, $where, $params);
+        $join = ' LEFT JOIN {' . config::TABLE_REVIEWS . '} r ON r.sessionid = s.id';
+        $this->set_sql($fields, $from . $join, $where, $params);
         $this->set_count_sql("SELECT COUNT(1) FROM $from WHERE $where", $params);
     }
 
@@ -190,6 +234,47 @@ class sessions_table extends \table_sql {
         $classes = ['none' => 'pguard-high', 'suspected' => 'pguard-moderate', 'likely' => 'pguard-low'];
         $text = get_string('bot_' . $row->bot, config::COMPONENT);
         return $this->is_downloading() ? $text : \html_writer::span($text, 'pguard-badge ' . $classes[$row->bot]);
+    }
+
+    /**
+     * Box to choose the session for the review with AI. It belongs to a form outside the table.
+     *
+     * @param \stdClass $row Row of the table
+     * @return string
+     */
+    public function col_select($row): string {
+        if (!in_array((int) $row->state, reviewer::REVIEWABLE, true)) {
+            return '';
+        }
+        return \html_writer::checkbox('sessionids[]', $row->id, false, '', [
+            'form' => self::REVIEW_FORM,
+            'data-action' => 'pguard-select',
+            'aria-label' => get_string('selectitem', 'moodle', fullname($row)),
+        ]);
+    }
+
+    /**
+     * Opinion of the AI service on the session.
+     *
+     * @param \stdClass $row Row of the table
+     * @return string
+     */
+    public function col_aiverdict($row): string {
+        if ($row->aistatus === null) {
+            return '-';
+        }
+        $status = (int) $row->aistatus;
+        if ($status !== reviewer::DONE) {
+            return get_string($status === reviewer::PENDING ? 'ai_pending' : 'ai_failed', config::COMPONENT);
+        }
+        if (!isset(self::VERDICT_CLASSES[$row->aiverdict])) {
+            return '-';
+        }
+        $text = get_string('ai_' . $row->aiverdict, config::COMPONENT);
+        if ($this->is_downloading()) {
+            return $text . ' (' . (int) $row->aiconfidence . ' %)';
+        }
+        return \html_writer::span($text, 'pguard-badge ' . self::VERDICT_CLASSES[$row->aiverdict]);
     }
 
     /**

@@ -39,6 +39,10 @@ const UNTYPED = 8;
 // Custom elements that Moodle pages use themselves (formulas), by prefix.
 const KNOWN_ELEMENTS = ['mjx-'];
 
+// How much lighter or darker than its background the picture trap is drawn, out of 255: faint for a person,
+// readable for a program that looks at a picture of the screen.
+const TRAP_CONTRAST = 18;
+
 // Largest number of reports of each kind for one page.
 const MAX_PER_PAGE = 5;
 
@@ -161,6 +165,56 @@ function plantTrap(doc, text) {
 }
 
 /**
+ * Colour behind an element: the first background that is not transparent, going up the page.
+ *
+ * @param {Element} node The element
+ * @param {Window} win Its window
+ * @returns {number[]} Red, green and blue
+ */
+function backgroundOf(node, win) {
+    for (let element = node; element; element = element.parentElement) {
+        const parts = win.getComputedStyle(element).backgroundColor.match(/[\d.]+/g);
+        if (parts && parts.length >= 3 && (parts.length < 4 || parseFloat(parts[3]) > 0.5)) {
+            return parts.slice(0, 3).map(Number);
+        }
+    }
+    return [255, 255, 255];
+}
+
+/**
+ * Adds to each question the same instruction for AI assistants, drawn as a picture.
+ *
+ * It is for the assistants that do not read the text of the page but look at a picture of the screen. It is drawn
+ * very faintly under the question, it is not text (it cannot be selected or copied) and screen readers skip it. It
+ * carries its own word, so that the report can tell which of the two traps was followed.
+ *
+ * @param {Window} win Window of the page
+ * @param {string} text The instruction
+ */
+function plantPicture(win, text) {
+    const doc = win.document;
+    doc.querySelectorAll('.que .formulation').forEach((node) => {
+        if (node.querySelector('.pguard-trap-picture')) {
+            return;
+        }
+        const base = backgroundOf(node, win);
+        const shift = (base[0] + base[1] + base[2]) / 3 > 127 ? -TRAP_CONTRAST : TRAP_CONTRAST;
+        const ink = base.map((value) => Math.max(0, Math.min(255, Math.round(value + shift))));
+        const canvas = doc.createElement('canvas');
+        canvas.className = 'pguard-trap-picture';
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.width = 900;
+        canvas.height = 16;
+        const pen = canvas.getContext('2d');
+        pen.font = '12px sans-serif';
+        pen.textBaseline = 'middle';
+        pen.fillStyle = 'rgb(' + ink.join(',') + ')';
+        pen.fillText(text, 0, 8, 900);
+        node.appendChild(canvas);
+    });
+}
+
+/**
  * Counts the real key presses and clicks in a document, and remembers when the last one happened.
  *
  * @param {Document} doc The document
@@ -206,7 +260,8 @@ function trackTrusted(doc, page) {
  *
  * @param {Window} win Window of the frame that shows the page
  * @param {Function} report Function that receives (type, data, duration, question)
- * @param {object} settings With trap: the hidden instruction, or empty to plant none
+ * @param {object} settings With trap: the hidden instruction, or empty to plant none; and picture: the same
+ *        instruction to draw as a picture, or empty
  * @returns {{nested: Function, finish: Function}} Nested adds the document of an editor; finish closes the page
  */
 export function attach(win, report, settings) {
@@ -298,6 +353,9 @@ export function attach(win, report, settings) {
 
     if (settings.trap) {
         plantTrap(doc, settings.trap);
+    }
+    if (settings.picture) {
+        plantPicture(win, settings.picture);
     }
 
     const first = doc.querySelector('.que');

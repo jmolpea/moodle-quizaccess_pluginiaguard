@@ -71,4 +71,12 @@ echo $OUTPUT->render_from_template('quizaccess_pluginiaguard/report_nav', [
     'manual' => \quizaccess_pluginiaguard\manual::link(),
 ]);
 $table->out(25, false);
+if ($table->can_review()) {
+    echo $OUTPUT->render_from_template('quizaccess_pluginiaguard/review_form', [
+        'formid' => sessions_table::REVIEW_FORM,
+        'action' => (new moodle_url('/mod/quiz/accessrule/pluginiaguard/review.php'))->out(false),
+        'cmid' => $cm->id,
+    ]);
+    $PAGE->requires->js_call_amd('quizaccess_pluginiaguard/report', 'init', [sessions_table::REVIEW_FORM]);
+}
 echo $OUTPUT->footer();
