@@ -101,7 +101,7 @@ final class session_manager_test extends \advanced_testcase {
         $generator = $this->plugin_generator();
         [, $quiz, , , $student] = $generator->create_protected_quiz();
         $now = time();
-        $session = $generator->create_session([
+        $generator->create_session([
             'quizid' => $quiz->id,
             'userid' => $student->id,
             'state' => 'ready',
