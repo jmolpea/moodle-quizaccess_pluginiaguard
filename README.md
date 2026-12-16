@@ -96,9 +96,22 @@ Off for the site and for every quiz by default. An administrator allows it and e
 *Site administration > Plugins > Activity modules > Quiz > Pluginia Exam Guard*; then each quiz chooses
 *on demand*, *every day, the sessions with alerts* or *every day, all the sessions*.
 
-- Services: Anthropic (Claude) or any service compatible with the OpenAI chat API, which includes models
-  on your own servers. The model must accept pictures. The default Anthropic model is `claude-opus-5-5`;
-  a smaller one costs much less and may be enough as a first filter.
+- Services, one for the whole site, each with the key that the administrator gets from it:
+
+  | Service | Model used when the field is empty | Notes |
+  | --- | --- | --- |
+  | Claude (Anthropic) | `claude-opus-5-5` | Its own API; the answer is held to a JSON schema |
+  | ChatGPT (OpenAI) | `gpt-6.3-astra` | Chat completions API |
+  | Gemini (Google) | `gemini-4-carbon` | Through the OpenAI-compatible address of the Gemini API |
+  | DeepSeek | `deepseek-flash` | The only DeepSeek model that accepts pictures |
+  | Another service or your own server | none: it has to be written | Any server with the OpenAI chat format, at the address you give |
+
+  The model must accept pictures. Any other model of the same service can be written in the settings; a
+  smaller one costs much less and may be enough as a first filter. The identifiers of the models change
+  with time: if a service rejects one, the report says so and the field takes the new name.
+- Only the requests to Claude have been made against the real service (and only the rejected-key path).
+  The other three follow the documentation of each company as read on 16 December 2026 and are covered by
+  tests of the request and of the answer, not by calls to the real services.
 - What is sent for each session: the list of events with their times and counts, and up to 6 pictures by
   default (0 to 20). Never the name of the student or any identifier of Moodle. The pictures do show the
   student, and the screen pictures show the name if the watermark is on.
@@ -109,8 +122,9 @@ Off for the site and for every quiz by default. An administrator allows it and e
   it must not be the only ground for a decision about a student.
 - Pictures are deleted after their own period (7 days by default). A session reviewed after that is judged
   on its events alone. The daily review looks at the sessions that ended in the last three days.
-- With Anthropic, a request that the model declines for safety reasons is retried by the service with
-  another model (server-side fallback). Students are told before the exam that an AI service may be used.
+- With Claude, a request that the model declines for safety reasons is retried by the service with
+  another model (server-side fallback). The other services have no such retry: a declined request ends as
+  a failed review. Students are told before the exam that an AI service may be used.
 
 ## Browsers
 

@@ -90,6 +90,9 @@ if ($ADMIN->fulltree) {
         [
             'anthropic' => get_string('settings_aiprovider_anthropic', $component),
             'openai' => get_string('settings_aiprovider_openai', $component),
+            'gemini' => get_string('settings_aiprovider_gemini', $component),
+            'deepseek' => get_string('settings_aiprovider_deepseek', $component),
+            'custom' => get_string('settings_aiprovider_custom', $component),
         ]
     ));
     $settings->add(new admin_setting_configpasswordunmask(
@@ -101,8 +104,8 @@ if ($ADMIN->fulltree) {
     $settings->add(new admin_setting_configtext(
         $component . '/aimodel',
         get_string('settings_aimodel', $component),
-        get_string('settings_aimodel_desc', $component),
-        config::AI_DEFAULT_MODEL,
+        get_string('settings_aimodel_desc', $component, (object) config::AI_MODELS),
+        '',
         PARAM_TEXT,
         40
     ));
@@ -110,7 +113,7 @@ if ($ADMIN->fulltree) {
         $component . '/aiendpoint',
         get_string('settings_aiendpoint', $component),
         get_string('settings_aiendpoint_desc', $component),
-        config::AI_DEFAULT_ENDPOINT,
+        '',
         PARAM_URL,
         60
     ));

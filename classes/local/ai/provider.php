@@ -44,7 +44,7 @@ abstract class provider {
      * @return self
      */
     public static function create(): self {
-        return config::ai_provider() === 'openai' ? new openai_provider() : new anthropic_provider();
+        return config::ai_provider() === 'anthropic' ? new anthropic_provider() : new openai_provider();
     }
 
     /**

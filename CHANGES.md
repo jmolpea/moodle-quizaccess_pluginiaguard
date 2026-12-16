@@ -1,6 +1,6 @@
 # Changes
 
-## 0.10.0-beta (2026121700)
+## 0.10.0-beta (2026121701)
 
 - **Rules before the exam.** The page that the student must accept now says, for that quiz, how the exam is
   supervised, what to do, what not to do and what happens when a rule is broken, step by step, including
@@ -24,8 +24,8 @@
 - **Signs of automation and AI:** typing with a machine-like rhythm, a second trap word drawn as a faint
   picture for assistants that look at the screen, and the graphics card of a virtual machine or a remote
   session (a hint only).
-- **Review with AI (optional, off by default).** An AI service that the site configures (Anthropic, or any
-  service compatible with the OpenAI API, including one on the site's own servers) gives an opinion on
+- **Review with AI (optional, off by default).** An AI service that the site chooses (Claude, ChatGPT,
+  Gemini or DeepSeek, or any other with the OpenAI chat format, including one on the site's own servers) gives an opinion on
   whether the alerts of a session look real or false alarms. Each quiz chooses: on demand for the sessions
   the teacher picks, every day for the sessions with alerts, or every day for all. It is advisory: it never
   changes a grade or the state of an exam. This is the only function that sends data out of the site.

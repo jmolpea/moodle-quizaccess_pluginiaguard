@@ -104,6 +104,12 @@ are chosen by `choose_shots()` (the identity photo, then the flagged ones, then 
 checked against a closed list of verdicts and assessments and its text is stored as plain text. A failure
 stores a short reason, never the key. The opinion is shown; nothing in the plugin acts on it.
 
+Two classes talk to the services. `anthropic_provider` uses the Messages API of Claude. `openai_provider`
+uses the chat completions format and serves OpenAI, Google Gemini (its OpenAI-compatible address), DeepSeek
+and "another service": the address and the model used when the site names none are constants of
+`config` (`AI_ENDPOINTS`, `AI_MODELS`), and only "another service" uses the address typed in the settings.
+Its request carries nothing but the model and the messages, which is what all of them accept.
+
 ## Differences between Moodle versions
 
 None in the plugin code. `mod_quiz\local\access_rule_base` is the same from 4.5 to 5.3. The tests submit an

@@ -19,8 +19,9 @@ namespace quizaccess_pluginiaguard\local\ai;
 use quizaccess_pluginiaguard\local\config;
 
 /**
- * Review with a service that follows the chat completions format of OpenAI: OpenAI itself, other companies that
- * offer that format and servers that the institution runs with its own models.
+ * Review with a service that follows the chat completions format of OpenAI: OpenAI itself, Google Gemini and
+ * DeepSeek (both offer that format), other companies that do and servers that the institution runs with its own
+ * models. The address of each one comes from {@see config::ai_endpoint()}.
  *
  * The request carries only what every such server accepts; the opinion is asked for as JSON in the instructions
  * and checked on arrival.

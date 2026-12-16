@@ -62,7 +62,8 @@ Students never see evidence, not even their own, except through the export of th
   file in their `readme_moodle.txt`. The model is data, not code.
 - The plugin downloads no code at run time. It calls one external service, and only if an administrator
   switches the review with AI on and a teacher chooses it in a quiz: the address is the fixed one of
-  Anthropic, or the one the administrator types for a compatible service. Requests go through Moodle's
+  the chosen service (Anthropic, OpenAI, Google or DeepSeek, constants in `classes/local/config.php`), or
+  the one the administrator types for another service. Requests go through Moodle's
   `curl` class, so the site's rules on blocked hosts and ports apply.
 - What comes back from the AI service is treated as untrusted: it must be JSON with a verdict and
   assessments from closed lists, its text is cleaned and length-limited, and it is shown escaped. The

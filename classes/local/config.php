@@ -71,14 +71,23 @@ class config {
     /** @var int Review with AI: once a day, every session. */
     public const AI_DAILY_ALL = 3;
 
-    /** @var string[] AI services that the site can use. */
-    public const AI_PROVIDERS = ['anthropic', 'openai'];
+    /** @var string[] AI services that the site can use. The last one is any other service, at the address that the site gives. */
+    public const AI_PROVIDERS = ['anthropic', 'openai', 'gemini', 'deepseek', 'custom'];
 
-    /** @var string Model used when the site does not name one. */
-    public const AI_DEFAULT_MODEL = 'claude-opus-5-5';
+    /** @var string[] Model of each service used when the site does not name one. All of them accept pictures. */
+    public const AI_MODELS = [
+        'anthropic' => 'claude-opus-5-5',
+        'openai' => 'gpt-6.3-astra',
+        'gemini' => 'gemini-4-carbon',
+        'deepseek' => 'deepseek-flash',
+    ];
 
-    /** @var string Address used for services that follow the OpenAI format when the site does not give one. */
-    public const AI_DEFAULT_ENDPOINT = 'https://api.openai.com/v1';
+    /** @var string[] Address of the services that follow the chat completions format of OpenAI. */
+    public const AI_ENDPOINTS = [
+        'openai' => 'https://api.openai.com/v1',
+        'gemini' => 'https://generativelanguage.googleapis.com/v1beta/openai',
+        'deepseek' => 'https://api.deepseek.com',
+    ];
 
     /** @var int Seconds between two signs of life sent by the browser. */
     public const HEARTBEAT = 15;
@@ -198,11 +207,11 @@ class config {
         if (empty(get_config(self::COMPONENT, 'aienabled'))) {
             return false;
         }
-        if (self::ai_provider() === 'anthropic') {
+        if (self::ai_provider() !== 'custom') {
             return self::ai_key() !== '';
         }
-        // A service of the institution itself may need no key, but it needs a model.
-        return trim((string) get_config(self::COMPONENT, 'aimodel')) !== '';
+        // A service of the institution itself may need no key, but it needs an address and a model.
+        return self::ai_endpoint() !== '' && self::ai_model() !== '';
     }
 
     /**
@@ -225,23 +234,28 @@ class config {
     }
 
     /**
-     * Model of the AI service.
+     * Model of the AI service: the one that the site names or, without one, the one chosen here for the service.
      *
-     * @return string
+     * @return string Empty when the site names none and the service is not one of the known ones
      */
     public static function ai_model(): string {
         $model = trim((string) get_config(self::COMPONENT, 'aimodel'));
-        return $model === '' ? self::AI_DEFAULT_MODEL : \core_text::substr($model, 0, 100);
+        return $model === '' ? (self::AI_MODELS[self::ai_provider()] ?? '') : \core_text::substr($model, 0, 100);
     }
 
     /**
      * Address of the service, for those that follow the OpenAI format. Without the final slash.
      *
-     * @return string
+     * The known services have a fixed address; the one that the site writes is used only for "another service".
+     *
+     * @return string Empty when the site chose another service and gave no address
      */
     public static function ai_endpoint(): string {
-        $endpoint = trim((string) get_config(self::COMPONENT, 'aiendpoint'));
-        return rtrim($endpoint === '' ? self::AI_DEFAULT_ENDPOINT : $endpoint, '/');
+        $provider = self::ai_provider();
+        if (isset(self::AI_ENDPOINTS[$provider])) {
+            return self::AI_ENDPOINTS[$provider];
+        }
+        return $provider === 'custom' ? rtrim(trim((string) get_config(self::COMPONENT, 'aiendpoint')), '/') : '';
     }
 
     /**

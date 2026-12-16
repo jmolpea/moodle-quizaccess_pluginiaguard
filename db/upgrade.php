@@ -81,5 +81,24 @@ function xmldb_quizaccess_pluginiaguard_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121700, 'quizaccess', 'pluginiaguard');
     }
 
+    if ($oldversion < 2026121701) {
+        // The AI services now have a name each (OpenAI, Gemini, DeepSeek) with their own address and model, and
+        // "another service" is the one that uses the address written by the site. What the site had keeps working.
+        $component = 'quizaccess_pluginiaguard';
+        $endpoint = rtrim(trim((string) get_config($component, 'aiendpoint')), '/');
+        if ($endpoint === 'https://api.openai.com/v1') {
+            set_config('aiendpoint', '', $component);
+        } else if ($endpoint !== '' && get_config($component, 'aiprovider') === 'openai') {
+            set_config('aiprovider', 'custom', $component);
+        }
+        // The model that used to be written by default is now the one used when the field is empty.
+        $olddefault = trim((string) get_config($component, 'aimodel')) === 'claude-opus-5-5';
+        if ($olddefault && get_config($component, 'aiprovider') !== 'custom') {
+            set_config('aimodel', '', $component);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121701, 'quizaccess', 'pluginiaguard');
+    }
+
     return true;
 }

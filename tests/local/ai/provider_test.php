@@ -21,6 +21,7 @@ use quizaccess_pluginiaguard\local\config;
 #[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(anthropic_provider::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(openai_provider::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(config::class)]
 /**
  * Requests written for the AI services and answers read from them. No test calls a service.
  *
@@ -30,6 +31,7 @@ use quizaccess_pluginiaguard\local\config;
  * @covers     \quizaccess_pluginiaguard\local\ai\provider
  * @covers     \quizaccess_pluginiaguard\local\ai\anthropic_provider
  * @covers     \quizaccess_pluginiaguard\local\ai\openai_provider
+ * @covers     \quizaccess_pluginiaguard\local\config
  */
 final class provider_test extends \advanced_testcase {
     /**
@@ -50,8 +52,10 @@ final class provider_test extends \advanced_testcase {
     public function test_create(): void {
         $this->resetAfterTest();
         $this->assertInstanceOf(anthropic_provider::class, provider::create());
-        set_config('aiprovider', 'openai', config::COMPONENT);
-        $this->assertInstanceOf(openai_provider::class, provider::create());
+        foreach (['openai', 'gemini', 'deepseek', 'custom'] as $service) {
+            set_config('aiprovider', $service, config::COMPONENT);
+            $this->assertInstanceOf(openai_provider::class, provider::create());
+        }
         set_config('aiprovider', 'somethingelse', config::COMPONENT);
         $this->assertInstanceOf(anthropic_provider::class, provider::create());
     }
@@ -70,7 +74,7 @@ final class provider_test extends \advanced_testcase {
         $this->assertContains('anthropic-version: ' . anthropic_provider::VERSION, $request['headers']);
         $this->assertContains('anthropic-beta: ' . anthropic_provider::FALLBACK_BETA, $request['headers']);
         $body = $request['body'];
-        $this->assertSame(config::AI_DEFAULT_MODEL, $body['model']);
+        $this->assertSame(config::AI_MODELS['anthropic'], $body['model']);
         $this->assertSame('default', $body['fallbacks']);
         $this->assertStringContainsString('Español (es)', $body['system']);
         $this->assertSame('json_schema', $body['output_config']['format']['type']);
@@ -165,10 +169,77 @@ final class provider_test extends \advanced_testcase {
     }
 
     /**
-     * The request for an OpenAI-compatible service goes to the address of the site, with the key only if there is one.
+     * Each named service that follows the OpenAI format gets its own address and model, whatever address the site
+     * wrote for another service, and the model that the site names when it names one.
+     *
+     * @dataProvider named_services
+     * @param string $service Service chosen by the site
+     * @param string $url Address that the request must go to
+     * @param string $model Model used when the site names none
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('named_services')]
+    public function test_named_services(string $service, string $url, string $model): void {
+        $this->resetAfterTest();
+        set_config('aiprovider', $service, config::COMPONENT);
+        set_config('aiendpoint', 'https://models.example.org/v1', config::COMPONENT);
+        set_config('aiapikey', 'secret-key', config::COMPONENT);
+
+        $request = provider::create()->build($this->evidence(), 'English (en)');
+
+        $this->assertSame($url, $request['url']);
+        $this->assertSame($model, $request['body']['model']);
+        $this->assertContains('Authorization: Bearer secret-key', $request['headers']);
+        $this->assertSame(['model', 'messages'], array_keys($request['body']));
+        $this->assertStringNotContainsString('secret-key', json_encode($request['body']));
+
+        set_config('aimodel', 'another-model', config::COMPONENT);
+        $this->assertSame('another-model', provider::create()->build($this->evidence(), 'English (en)')['body']['model']);
+    }
+
+    /**
+     * The named services with the OpenAI format.
+     *
+     * @return array
+     */
+    public static function named_services(): array {
+        return [
+            'openai' => ['openai', 'https://api.openai.com/v1/chat/completions', 'gpt-6.3-astra'],
+            'gemini' => ['gemini', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', 'gemini-4-carbon'],
+            'deepseek' => ['deepseek', 'https://api.deepseek.com/chat/completions', 'deepseek-flash'],
+        ];
+    }
+
+    /**
+     * The review is ready when the site allows it and the chosen service has what it needs: a key for the named
+     * ones, an address and a model for another one.
+     */
+    public function test_ready(): void {
+        $this->resetAfterTest();
+        $this->assertFalse(config::ai_ready());
+        set_config('aienabled', 1, config::COMPONENT);
+        foreach (['anthropic', 'openai', 'gemini', 'deepseek'] as $service) {
+            set_config('aiprovider', $service, config::COMPONENT);
+            set_config('aiapikey', '', config::COMPONENT);
+            $this->assertFalse(config::ai_ready(), $service);
+            set_config('aiapikey', 'secret-key', config::COMPONENT);
+            $this->assertTrue(config::ai_ready(), $service);
+        }
+
+        set_config('aiprovider', 'custom', config::COMPONENT);
+        set_config('aiapikey', '', config::COMPONENT);
+        $this->assertFalse(config::ai_ready());
+        set_config('aiendpoint', 'https://models.example.org/v1', config::COMPONENT);
+        $this->assertFalse(config::ai_ready());
+        set_config('aimodel', 'local-vision', config::COMPONENT);
+        $this->assertTrue(config::ai_ready());
+    }
+
+    /**
+     * The request for another service goes to the address of the site, with the key only if there is one.
      */
     public function test_openai_request(): void {
         $this->resetAfterTest();
+        set_config('aiprovider', 'custom', config::COMPONENT);
         set_config('aiendpoint', 'https://models.example.org/v1/', config::COMPONENT);
         set_config('aimodel', 'local-vision', config::COMPONENT);
 
