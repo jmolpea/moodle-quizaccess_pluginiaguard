@@ -540,3 +540,117 @@ body.pguard-inframe #page.drawers.show-drawer-left {
 .pguard-live-body {
     padding: 0.6rem 0.75rem;
 }
+
+.pguard-lead {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.pguard-tiles,
+.pguard-flow {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.6rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.pguard-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.8rem 0.6rem;
+    text-align: center;
+    font-size: 0.9rem;
+    line-height: 1.25;
+    background: #f4f5f7;
+    border: 2px solid #dee2e6;
+    border-radius: 8px;
+}
+
+.pguard-icon {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.pguard-tiles-uses .pguard-tile {
+    color: #1f2933;
+}
+
+.pguard-tiles-do .pguard-tile {
+    color: #14633b;
+    background: #eef7f1;
+    border-color: #1a7f4b;
+}
+
+.pguard-tiles-dont .pguard-tile {
+    color: #9b1c1c;
+    background: #fdf0ef;
+    border-color: #c62828;
+}
+
+.pguard-tiles-do .pguard-tile::after,
+.pguard-tiles-dont .pguard-tile::after {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.45rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+    color: #fff;
+    border-radius: 50%;
+}
+
+.pguard-tiles-do .pguard-tile::after {
+    content: "\2713";
+    background: #1a7f4b;
+}
+
+.pguard-tiles-dont .pguard-tile::after {
+    content: "\2715";
+    background: #c62828;
+}
+
+.pguard-tiles-dont .pguard-icon {
+    background: linear-gradient(to top right, transparent calc(50% - 1.5px), #c62828 calc(50% - 1.5px),
+        #c62828 calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+
+.pguard-flow .pguard-tile-lock {
+    color: #9b1c1c;
+    border-color: #c62828;
+}
+
+.pguard-hint {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 0.9rem;
+}
+
+.pguard-hint .pguard-icon {
+    width: 32px;
+    height: 32px;
+}
+
+.pguard-details {
+    margin: 1rem 0 0.5rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+
+.pguard-details summary {
+    font-weight: 600;
+    cursor: pointer;
+}
