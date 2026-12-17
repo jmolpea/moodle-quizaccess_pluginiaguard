@@ -622,8 +622,7 @@ body.pguard-inframe #page.drawers.show-drawer-left {
 }
 
 .pguard-tiles-dont .pguard-icon {
-    background: linear-gradient(to top right, transparent calc(50% - 1.5px), #c62828 calc(50% - 1.5px),
-        #c62828 calc(50% + 1.5px), transparent calc(50% + 1.5px));
+    background: linear-gradient(45deg, transparent 47%, #c62828 47%, #c62828 53%, transparent 53%);
 }
 
 .pguard-flow .pguard-tile-lock {
