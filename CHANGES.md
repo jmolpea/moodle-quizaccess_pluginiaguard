@@ -1,6 +1,6 @@
 # Changes
 
-## 0.10.0-beta (2026121702)
+## 0.10.0-beta (2026122200)
 
 - **Rules before the exam.** The page that the student must accept now says, for that quiz, how the exam is
   supervised, what to do, what not to do and what happens when a rule is broken, step by step, including
@@ -31,7 +31,8 @@
   Gemini or DeepSeek, or any other with the OpenAI chat format, including one on the site's own servers) gives an opinion on
   whether the alerts of a session look real or false alarms. Each quiz chooses: on demand for the sessions
   the teacher picks, every day for the sessions with alerts, or every day for all. It is advisory: it never
-  changes a grade or the state of an exam. This is the only function that sends data out of the site.
+  changes a grade or the state of an exam. This is the only function that sends data out of the site. In the
+  quizzes that use it, the page that the student accepts says so in plain sight, next to where the data is kept.
 - New capability `quizaccess/pluginiaguard:aireview`, a table for the opinions (covered by the Privacy API,
   backup and restore) and a daily task.
 

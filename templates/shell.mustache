@@ -213,7 +213,8 @@
         </details>
 
         <p class="pguard-small">
-            {{#str}}consent_data, quizaccess_pluginiaguard{{/str}}
+            {{^aireview}}{{#str}}consent_data, quizaccess_pluginiaguard{{/str}}{{/aireview}}
+            {{#aireview}}{{#str}}consent_data_ai, quizaccess_pluginiaguard{{/str}}{{/aireview}}
             {{#hasretention}}{{#str}}consent_retention, quizaccess_pluginiaguard, {{retentiondays}}{{/str}}{{/hasretention}}
             {{#haspictureretention}}
                 {{#str}}consent_pictureretention, quizaccess_pluginiaguard, {{pictureretentiondays}}{{/str}}

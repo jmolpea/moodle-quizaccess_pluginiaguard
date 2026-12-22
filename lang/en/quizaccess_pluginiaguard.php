@@ -104,6 +104,7 @@ $string['consent_aireview'] = 'Your teacher may ask an AI service to review what
 $string['consent_blockscreens'] = 'The exam is hidden while more than one display is connected to your computer.';
 $string['consent_camera'] = 'Your camera takes pictures of you at intervals during the exam, and an identity photo at the start.';
 $string['consent_data'] = 'What is recorded is stored on this site only and can be seen by the teachers of the course and the people in charge of the site. It is used only to review how the exam was taken.';
+$string['consent_data_ai'] = 'What is recorded is stored on this site and can be seen by the teachers of the course and the people in charge of the site. Part of it (the events, the score and some pictures, which can include your identity photo) may be sent to the AI service that this site has chosen, which may belong to another company. Your name is not sent as data, but it may be seen in the pictures of your screen. It is used only to review how the exam was taken.';
 $string['consent_facecheck'] = 'Your browser checks, on your own device, that one face and only one is in front of the camera.';
 $string['consent_facematch'] = 'Your browser compares, on your own device, the face in each picture with your identity photo. Only the pictures and a similarity percentage are stored; no biometric template leaves your device.';
 $string['consent_gaze'] = 'Your browser follows, on your own device, where your head points, to notice when you look away from the screen again and again.';
