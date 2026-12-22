@@ -60,7 +60,9 @@ The review of a finished attempt is not protected.
 
 Camera and screen streams die when the page that owns them navigates. The secure page owns them and never
 navigates; the quiz moves from page to page inside the frame. The frame is same-origin, so the secure page
-can attach its listeners to each attempt page as it loads.
+can attach its listeners to each attempt page as it loads. The frame is covered from the moment it
+leaves a page until the lockdown is attached to the next one, which happens as soon as its questions exist;
+the analysis of the answers starts when the page has finished loading.
 
 ## Face library
 

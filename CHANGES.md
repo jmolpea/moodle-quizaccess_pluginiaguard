@@ -1,6 +1,6 @@
 # Changes
 
-## 0.10.0-beta (2026122200)
+## 0.10.0-beta (2026122201)
 
 - **Rules before the exam.** The page that the student must accept now says, for that quiz, how the exam is
   supervised, what to do, what not to do and what happens when a rule is broken, step by step, including
@@ -11,6 +11,9 @@
 - **Live watch of the camera**, on the student's own device and off in every quiz until chosen: direction
   of the head, a mobile phone or a second person in the picture (new bundled model, COCO-SSD lite MobileNet
   v2, Apache 2.0). The face check now runs continuously instead of on each stored picture.
+- **Lockdown between pages.** When the exam goes from one page to another, the next page stays covered until
+  its questions are protected. Before, on a slow site, its questions could be read and copied for a few
+  seconds with no notice and no record.
 - **Listening for voices.** The microphone measures, on the student's device, whether somebody speaks.
   Nothing is recorded or sent and no words are recognised.
 - **False alarms.** Every new detection first warns the student, is recorded only if it goes on or comes

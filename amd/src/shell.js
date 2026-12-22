@@ -101,6 +101,7 @@ const session = {
     failed: false,
     ended: false,
     frameReady: false,
+    frameFocused: false,
     offline: false,
     sidecam: false,
     syncing: false,
@@ -121,6 +122,7 @@ const returns = [];
 const nested = new WeakSet();
 let timers = [];
 let nestedTimer = 0;
+let arrivalTimer = 0;
 let flushTimer = 0;
 let noticeTimer = 0;
 let meterTimer = 0;
@@ -927,6 +929,7 @@ function beginExam() {
     const frame = region('frame');
     frame.addEventListener('load', onFrameLoad);
     frame.src = config.starturl;
+    awaitPage(frame.contentDocument);
     refresh();
 }
 
@@ -993,6 +996,82 @@ function classifyPage(path, doc) {
 }
 
 /**
+ * The frame is leaving a page of the exam: covers it until the next one is protected. Without this, the questions of
+ * the next page could be read and copied while it loads.
+ */
+function onFrameLeave() {
+    if (session.ended || session.locked) {
+        return;
+    }
+    const frame = region('frame');
+    session.frameFocused = document.activeElement === frame;
+    session.frameReady = false;
+    refresh();
+    awaitPage(frame.contentDocument);
+}
+
+/**
+ * Protects the next page of the attempt as soon as its questions exist, and uncovers it then: the time of the exam is
+ * running, and on a slow site the page can take long to load completely. The rest of the supervision of the page
+ * starts when it has loaded (see onFrameLoad).
+ *
+ * @param {Document} previous Document that the frame had until now
+ */
+function awaitPage(previous) {
+    window.clearInterval(arrivalTimer);
+    arrivalTimer = window.setInterval(() => {
+        let doc = null;
+        let path = '';
+        try {
+            doc = region('frame').contentDocument;
+            path = doc.location.pathname;
+        } catch (error) {
+            return;
+        }
+        // The page hides itself until it has checked that it is inside this one.
+        if (doc === previous || doc.readyState === 'loading' || classifyPage(path, doc) !== 'attempt'
+                || doc.body.classList.contains('pguard-pending')) {
+            return;
+        }
+        protectDocuments(doc);
+        if (!session.frameReady) {
+            session.frameReady = true;
+            uncover();
+        }
+    }, 100);
+}
+
+/**
+ * Applies the lockdown to a page of the attempt and to the frames inside it, such as the text editor of an essay.
+ *
+ * @param {Document} doc Document of the attempt page
+ */
+function protectDocuments(doc) {
+    if (!config.options.lockdown) {
+        return;
+    }
+    Lockdown.attachDocument(doc);
+    doc.querySelectorAll('iframe').forEach((frame) => {
+        try {
+            Lockdown.attachDocument(frame.contentDocument);
+        } catch (error) {
+            // A frame of another site: its content cannot be reached.
+        }
+    });
+}
+
+/**
+ * Shows the exam again after covering it, and gives the keyboard back to it if it had it.
+ */
+function uncover() {
+    refresh();
+    if (session.frameFocused && !currentOverlay()) {
+        session.frameFocused = false;
+        region('frame').focus();
+    }
+}
+
+/**
  * Reacts every time the frame loads a page.
  */
 function onFrameLoad() {
@@ -1012,6 +1091,8 @@ function onFrameLoad() {
         return;
     }
     window.clearInterval(nestedTimer);
+    window.clearInterval(arrivalTimer);
+    win.addEventListener('pagehide', onFrameLeave);
     const kind = classifyPage(win.location.pathname, doc);
     if (kind === 'attempt' || kind === 'message') {
         showAttemptPage(win, doc, kind === 'attempt');
@@ -1043,7 +1124,7 @@ function showAttemptPage(win, doc, attempt) {
     }
     doc.addEventListener('keydown', noteKey, true);
     watchNested(doc);
-    refresh();
+    uncover();
 }
 
 /**
@@ -1079,7 +1160,7 @@ function watchNested(doc) {
         });
     };
     scan();
-    nestedTimer = window.setInterval(scan, 2000);
+    nestedTimer = window.setInterval(scan, 500);
 }
 
 /**
@@ -1182,6 +1263,7 @@ function stopCapturing() {
     timers.forEach((timer) => window.clearInterval(timer));
     timers = [];
     window.clearInterval(nestedTimer);
+    window.clearInterval(arrivalTimer);
     window.clearInterval(meterTimer);
     Lockdown.stop();
     if (monitor) {
